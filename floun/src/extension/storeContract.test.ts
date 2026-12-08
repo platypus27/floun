@@ -16,6 +16,7 @@ test("the v3 store contract matches the Teal UI and shipped BYOK behavior", () =
   const rootReadme = readRepoFile("README.md");
   const extensionReadme = readRepoFile("floun/README.md");
   const packageJson = JSON.parse(readRepoFile("floun/package.json"));
+  const lockfile = JSON.parse(readRepoFile("floun/package-lock.json"));
   const manifest = JSON.parse(readRepoFile("floun/public/manifest.json"));
   const storeReadinessScript = readRepoFile("floun/scripts/check-store-readiness.mjs");
   const combined = [listing, privacyFields, privacyPolicy, releaseChecklist, rootReadme, extensionReadme].join("\n");
@@ -25,7 +26,9 @@ test("the v3 store contract matches the Teal UI and shipped BYOK behavior", () =
   expect(combined).not.toContain("VITE_DEEPSEEK_API_KEY");
   expect(combined).not.toContain("ssl-checker.io");
   expect(packageJson.version).toBe("3.0.0");
-  expect(packageJson.dependencies["@kryv/teal"]).toBe("1.2.0");
+  const tealVersion = packageJson.dependencies["@kryv/teal"];
+  expect(tealVersion).toMatch(/^\d+\.\d+\.\d+$/);
+  expect(lockfile.packages["node_modules/@kryv/teal"].version).toBe(tealVersion);
   expect(manifest.version).toBe("3.0.0");
   expect(listing).toMatch(/user-supplied DeepSeek API key/i);
   expect(listing).toMatch(/explicit consent/i);

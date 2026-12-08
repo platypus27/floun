@@ -122,9 +122,12 @@ test("the packaged extension includes its open-source license and notice", async
     expect(strFromU8(archive["NOTICE.txt"])).toBe(
       "Floun Copyright 2026 Kryv Labs",
     );
-    expect(strFromU8(archive["THIRD_PARTY_NOTICES.txt"])).toContain(
-      "@kryv/teal@1.2.0",
+    const lockfile = JSON.parse(
+      readFileSync(join(process.cwd(), "package-lock.json"), "utf8"),
     );
+    const tealVersion = lockfile.packages["node_modules/@kryv/teal"].version;
+    const noticeLines = strFromU8(archive["THIRD_PARTY_NOTICES.txt"]).split(/\r?\n/);
+    expect(noticeLines).toContain(`@kryv/teal@${tealVersion}`);
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
