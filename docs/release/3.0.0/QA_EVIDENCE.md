@@ -2,6 +2,8 @@
 
 Status: release candidate verified locally on Linux on 2026-07-20; artifact evidence and the local fixture Chrome QA were re-verified on 2026-11-22 after the round-2 and round-3 PDF report layout changes. The candidate is ready for Chrome Web Store submission, but has not been tagged, uploaded, or published.
 
+The 2026-12-22 software rendering fix: without a GPU and at a pixel ratio above 1, Chromium (151.0.7922.34) let a sharp ghost of the Scan button and the settings gear through the dialog blur (largest L* step of the difference along their edges 3.9 to 5.7, limit 2). On a real GPU (NVIDIA RTX 3070 through ANGLE) and with SwiftShader as the GPU process the step is at most 0.8 at pixel ratios 1, 1.5 and 2, in light and dark. Floun now sets `data-teal-glass="off"` on the root element before the first render when WebGL is missing, reports a software renderer or throws (`src/glassSupport.ts`, with tests for GPU, no GPU and an error); with that, software rendering measures 0.35 or less. The answer is remembered in the popup's own `localStorage`, so later opens cost 0.006 ms before the first paint and probe again after it; the first open probes once (median 14 ms without GPU, 28 ms with). The check needs no inline script and no permission.
+
 The 2026-12-22 Teal 1.6.0 soft glass refresh moved Floun from Teal 1.5.0 to 1.6.0 and then 1.6.1 (which replaced the brand bar and dialog transform overrides), replaced Floun-owned blur, radii and surface paint with Teal glass, depth and radius tokens, and extended the raw-colour guard to raw `backdrop-filter` and `box-shadow`; the PDF report pages were pixel identical before and after, and the artifact and publication gate were re-run locally on Linux with Node 22. The popup was captured before and after in light and dark at the real popup size and in a full tab, and the scripted real-extension flows passed; the manual browser QA rows below were not re-run and retain their original run evidence.
 
 The 2026-12-22 Teal 1.5.0 colour refresh re-verified the artifact and publication gate locally on Linux with Node 22 after the Teal move from 1.3.1 to 1.5.0, the Teal-sourced PDF, icon and store artwork colours, the raw-colour guard, and the PDF fix that wraps long finding titles so the severity pill stays inside the margin. The browser QA rows below retain their original run evidence.
@@ -13,20 +15,20 @@ The 2026-12-09 dependency refresh verified the artifact and publication gate loc
 - Package path: `floun/release/floun-3.0.0.zip`
 - Alias package path: `floun/release/floun-3.0.zip`
 - Extension version: `3.0.0`
-- SHA-256: `e4a5570190c72cb7fca2e40dbcaa4eff2e0b0d5e72d2e54f25d93d546d1192d3`
-- Alias SHA-256: `e4a5570190c72cb7fca2e40dbcaa4eff2e0b0d5e72d2e54f25d93d546d1192d3`
-- Size bytes: `372258`
-- Two independent deterministic packaging runs produced matching SHA-256: `e4a5570190c72cb7fca2e40dbcaa4eff2e0b0d5e72d2e54f25d93d546d1192d3`
+- SHA-256: `a03a543bddd7fd9e994ee3f50bdde2d7182439763f54acf26808b60c40b536c7`
+- Alias SHA-256: `a03a543bddd7fd9e994ee3f50bdde2d7182439763f54acf26808b60c40b536c7`
+- Size bytes: `372672`
+- Two independent deterministic packaging runs produced matching SHA-256: `a03a543bddd7fd9e994ee3f50bdde2d7182439763f54acf26808b60c40b536c7`
 
 Required archive entries:
 
 - `LICENSE.txt`
 - `NOTICE.txt`
 - `THIRD_PARTY_NOTICES.txt`
-- `assets/ai-handler-eCZAZDLp.js`
-- `assets/index-CCtJPTVy.js`
+- `assets/ai-handler-pNSFJo37.js`
+- `assets/index-CQD4L8YE.js`
 - `assets/index-CKTGjO-i.css`
-- `assets/pdfService-IX9Pykv5.js`
+- `assets/pdfService-Cjcf2yOd.js`
 - `assets/reportDraftingSettings-CXA6zaou.js`
 - `background.js`
 - `icons/favicon.ico`
