@@ -34,7 +34,6 @@ button {
 .teal-dialog-content {
   width: calc(100vw - 32px);
   max-width: 368px;
-  transform: translate(-50%, -50%);
 }
 
 .app-shell {
@@ -395,17 +394,6 @@ body {
     radial-gradient(circle at 10% -10%, var(--app-glow-a), transparent 36%),
     radial-gradient(circle at 100% 16%, var(--app-glow-b), transparent 30%),
     var(--teal-color-background);
-}
-
-/*
- * The brand bar is in the page flow and nothing scrolls under it, so it is solid (ADR-0015:
- * floating decides). Teal's non-sticky TopBar still renders as glass; this is the same solid
- * the glass-off rule uses, so the popup blurs only while the settings dialog floats.
- */
-.brand-bar {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: var(--teal-glass-solid);
 }
 
 .scan-symbol,
