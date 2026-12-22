@@ -51,6 +51,26 @@ describe('hasHardwareRendering', () => {
     stubWebGl(null);
     expect(hasHardwareRendering()).toBe(false);
   });
+  it('uses the webgl2 context when there is one, and webgl otherwise', () => {
+    const asked: string[] = [];
+    const make = (renderer: string) => ({
+      getExtension: (name: string) => (name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: 1 } : null),
+      getParameter: () => renderer,
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((type: string) => {
+      asked.push(type);
+      return type === 'webgl2' ? make(NVIDIA) : make(SWIFTSHADER);
+    }) as never);
+    expect(hasHardwareRendering()).toBe(true);
+    expect(asked).toEqual(['webgl2']);
+    asked.length = 0;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(((type: string) => {
+      asked.push(type);
+      return type === 'webgl2' ? null : make(NVIDIA);
+    }) as never);
+    expect(hasHardwareRendering()).toBe(true);
+    expect(asked).toEqual(['webgl2', 'webgl']);
+  });
   it('is false when the renderer cannot be read', () => {
     stubWebGl(NVIDIA, { debugInfo: false });
     expect(hasHardwareRendering()).toBe(false);
