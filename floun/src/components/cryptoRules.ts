@@ -296,8 +296,6 @@ export const TLS_CIPHER_SUITE_RULES: NamedCryptoRule[] = [
     aliases: [
       "TLS_MLKEM768",
       "TLS_ML_KEM_768",
-      "X25519MLKEM768",
-      "X25519_MLKEM768",
       "ECDHE_KYBER512_RSA_WITH_AES_256_GCM_SHA384",
       "ECDHE_KYBER768_ECDSA_WITH_AES_256_GCM_SHA384",
       "ECDHE_SABER_ECDSA_WITH_AES_256_GCM_SHA384",
@@ -410,6 +408,32 @@ export function classifyTlsCipher(cipherName: string): NamedCryptoRule {
       "TLS API responses may omit negotiated group details; validate live server behavior and client compatibility before prioritizing remediation."
     ),
   };
+}
+
+// Named groups are key exchange groups, not cipher suites. A hybrid group is only ever read from the
+// named group list SSL Labs reports, never guessed from a suite name.
+const HYBRID_POST_QUANTUM_GROUP = /^(?:x25519|secp256r1|secp384r1|curvesm2)?mlkem\d+$/i;
+
+export function classifyTlsNamedGroup(group: { name: string; type?: string }): NamedCryptoRule | null {
+  const isHybrid = HYBRID_POST_QUANTUM_GROUP.test(group.name.replace(/[^a-z0-9]/gi, ""));
+
+  return isHybrid || group.type === "PQC"
+    ? {
+      id: "tls-hybrid-post-quantum-group",
+      category: "tls-cipher-suite",
+      name: "Hybrid post-quantum key exchange group",
+      aliases: [group.name],
+      severity: "Safe",
+      confidence: "High",
+      recommendation: "Keep the hybrid group enabled, and plan certificate and signature migration as well, because the group protects key exchange only.",
+      ...metadata(
+        "standardized",
+        [REFERENCES.fips203, ...pqcReferences],
+        "A hybrid group combines a classical elliptic curve exchange with ML-KEM (FIPS 203), so recorded traffic stays protected if either part holds.",
+        "SSL Labs reports that the group is offered, not that it is negotiated: clients without support fall back to classical groups. Certificates and signatures stay classical until they are migrated separately."
+      ),
+    }
+    : null;
 }
 
 export function classifyCertificateSignature(algorithm: string): NamedCryptoRule {

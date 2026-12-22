@@ -192,7 +192,7 @@ test('renders expandable finding rows with structured explanation fields', async
       provider: 'ssl-labs',
       endpoints: [{
         protocolVersions: ['1.3'],
-        cipherSuites: ['TLS_AES_128_GCM_SHA256'],
+        cipherSuites: [{ name: "TLS_AES_128_GCM_SHA256", protocols: ["TLS 1.3"] }],
       }],
     },
     certificates: { provider: 'ssl-labs', signatureAlgorithm: 'sha256WithRSAEncryption' },
@@ -211,7 +211,7 @@ test('renders expandable finding rows with structured explanation fields', async
   const javascriptSection = await screen.findByRole('button', { name: /javascript/i });
   fireEvent.click(javascriptSection);
   const findingTitle = await screen.findByText('Found MD5 Hashing');
-  expect(screen.getByRole('button', { name: /^tls\s*1$/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^tls\s*2$/i })).toBeInTheDocument();
   expect(screen.queryByText('Header Results')).not.toBeInTheDocument();
 
   const findingSummary = findingTitle.closest('button');

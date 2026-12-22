@@ -4,6 +4,8 @@ import type {
   CertificateScanData,
   ScanAdapterResult,
   ScanTarget,
+  TlsCipherSuiteScanData,
+  TlsNamedGroupScanData,
   TlsScanData,
 } from "../scanTypes";
 
@@ -56,6 +58,83 @@ const normalizedStrings = (
     : []
 );
 
+const asNumber = (value: unknown): number | null => (
+  typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null
+);
+
+// SSL Labs numbers protocols with their TLS wire version: 0x0300 is SSL 3.0, 0x0301 is TLS 1.0 and so on.
+// This is the only place a protocol is derived, and it is derived from that number, never from a suite name.
+function protocolLabelFromId(id: number): string {
+  const major = id >> 8;
+  const minor = id & 0xff;
+
+  if (major === 2 && minor === 0) return "SSL 2.0";
+  if (major === 3 && minor === 0) return "SSL 3.0";
+  if (major === 3 && minor >= 1 && minor <= 4) return `TLS 1.${minor - 1}`;
+  return `protocol 0x${id.toString(16).toUpperCase().padStart(4, "0")}`;
+}
+
+function protocolLabels(protocols: unknown): Map<number, string> {
+  const labels = new Map<number, string>();
+
+  if (Array.isArray(protocols)) {
+    protocols.forEach((protocol) => {
+      const { id, name, version } = asObject(protocol);
+      const protocolId = asNumber(id);
+      const protocolName = normalizedString(name);
+      const protocolVersion = normalizedString(version);
+
+      if (protocolId !== null && protocolName && protocolVersion) {
+        labels.set(protocolId, `${protocolName} ${protocolVersion}`);
+      }
+    });
+  }
+
+  return labels;
+}
+
+function normalizeCipherSuites(details: Record<string, unknown>): TlsCipherSuiteScanData[] {
+  const labels = protocolLabels(details.protocols);
+  const suites = Array.isArray(details.suites) ? details.suites : [];
+  const byName = new Map<string, { suite: TlsCipherSuiteScanData; protocolIds: Set<number> }>();
+
+  suites.forEach((suiteList) => {
+    const list = asObject(suiteList);
+    const protocolId = asNumber(list.protocol);
+
+    normalizedStrings(list.list, (cipher) => cipher.name).forEach((name) => {
+      const entry = byName.get(name) ?? { suite: { name, protocols: [] }, protocolIds: new Set<number>() };
+      byName.set(name, entry);
+
+      if (protocolId !== null && !entry.protocolIds.has(protocolId)) {
+        entry.protocolIds.add(protocolId);
+        entry.suite.protocols.push(labels.get(protocolId) ?? protocolLabelFromId(protocolId));
+      }
+    });
+  });
+
+  return [...byName.values()].map(({ suite, protocolIds }) => {
+    const ids = [...protocolIds];
+    const order = ids.map((_, index) => index).sort((first, second) => ids[first] - ids[second]);
+
+    return { name: suite.name, protocols: order.map((index) => suite.protocols[index]) };
+  });
+}
+
+function normalizeNamedGroups(details: Record<string, unknown>): TlsNamedGroupScanData[] | undefined {
+  const groups = asObject(details.namedGroups).list;
+
+  if (!Array.isArray(groups)) return undefined;
+
+  return groups.flatMap((group) => {
+    const { name, namedGroupType } = asObject(group);
+    const groupName = normalizedString(name);
+    const type = normalizedString(namedGroupType);
+
+    return groupName ? [type ? { name: groupName, type } : { name: groupName }] : [];
+  });
+}
+
 function normalizeTls(data: SslLabsResponse): TlsScanData {
   const endpoints = Array.isArray(data.endpoints) ? data.endpoints : [];
 
@@ -63,13 +142,12 @@ function normalizeTls(data: SslLabsResponse): TlsScanData {
     provider: "ssl-labs",
     endpoints: endpoints.map((endpoint) => {
       const details = asObject(asObject(endpoint).details);
-      const suites = Array.isArray(details.suites) ? details.suites : [];
+      const namedGroups = normalizeNamedGroups(details);
 
       return {
         protocolVersions: normalizedStrings(details.protocols, (protocol) => protocol.version),
-        cipherSuites: suites.flatMap((suite) => (
-          normalizedStrings(asObject(suite).list, (cipher) => cipher.name)
-        )),
+        cipherSuites: normalizeCipherSuites(details),
+        ...(namedGroups ? { namedGroups } : {}),
       };
     }),
   };
