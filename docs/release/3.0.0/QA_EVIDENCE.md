@@ -17,20 +17,20 @@ The 2026-12-09 dependency refresh verified the artifact and publication gate loc
 - Package path: `floun/release/floun-3.0.0.zip`
 - Alias package path: `floun/release/floun-3.0.zip`
 - Extension version: `3.0.0`
-- SHA-256: `86289ecedebb829a96c82e5337a38ff509f473d7f0ded9656302d80db714d59b`
-- Alias SHA-256: `86289ecedebb829a96c82e5337a38ff509f473d7f0ded9656302d80db714d59b`
-- Size bytes: `376287`
-- Two independent deterministic packaging runs produced matching SHA-256: `86289ecedebb829a96c82e5337a38ff509f473d7f0ded9656302d80db714d59b`
+- SHA-256: `ee5828bb3d57231f645c7d28d7e0808db3eda443918cd0d10741c639001ed73f`
+- Alias SHA-256: `ee5828bb3d57231f645c7d28d7e0808db3eda443918cd0d10741c639001ed73f`
+- Size bytes: `376310`
+- Two independent deterministic packaging runs produced matching SHA-256: `ee5828bb3d57231f645c7d28d7e0808db3eda443918cd0d10741c639001ed73f`
 
 Required archive entries:
 
 - `LICENSE.txt`
 - `NOTICE.txt`
 - `THIRD_PARTY_NOTICES.txt`
-- `assets/ai-handler-CLVm72N4.js`
-- `assets/index-CHesM1H7.js`
+- `assets/ai-handler-BmfJ_Gf3.js`
+- `assets/index-C_O_g7Db.js`
 - `assets/index-RRnSUPOU.css`
-- `assets/pdfService-mKIl5v9V.js`
+- `assets/pdfService-BUrkS5TW.js`
 - `assets/reportDraftingSettings-BYEoowat.js`
 - `background.js`
 - `icons/favicon.ico`

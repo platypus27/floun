@@ -14,6 +14,7 @@ Floun 3 rebuilds the complete extension experience with the Kryv Labs Teal desig
 - Added a lowercase teal `floun` wordmark and regenerated the extension icons.
 - Replaced the swimming loader with a branded radar animation that respects reduced-motion preferences.
 - Moved AI drafting into an accessible Teal dialog with Teal fields, checkbox semantics, alerts, saved-key card, replacement flow, and removal action.
+- Corrected what the report and popup say: each TLS suite shows the protocol SSL Labs reported (TLS 1.2 ECDHE suites are no longer labelled TLS 1.3), a hybrid post-quantum group is reported only when SSL Labs lists it, a partial scan is labelled as partial, cipher names wrap only after an underscore, a short SSL Labs network failure is retried and the message says the TLS check could not be reached, a restricted page is reported as not scannable, and the PDF cover is balanced. Before and after pages are in `docs/release/3.0.0/report-truth/`.
 - Preserved on-demand active-tab scanning, SSL Labs transport evidence, redacted PDF generation, DeepSeek consent, device-local key persistence, and deletion hardening.
 
 ## Store Pictures
