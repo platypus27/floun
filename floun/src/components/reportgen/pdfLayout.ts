@@ -844,3 +844,106 @@ export function layoutReport(fonts: PdfFontSet, plan: SectionPlan[]): ReportLayo
     sections: state.sections,
   };
 }
+
+export interface CoverDetailsSpec {
+  title: string;
+  subtitle: string;
+  date: string;
+  confidentialityNotice?: string;
+}
+
+export interface CoverTextLine {
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+  font: LayoutFont;
+  color: LineColor;
+}
+
+export interface CoverTocEntry {
+  heading: string;
+  pageNumber: number;
+  y: number;
+}
+
+export interface CoverLayout {
+  logo: { x: number; y: number; width: number; height: number } | null;
+  texts: CoverTextLine[];
+  ruleY: number;
+  toc: CoverTocEntry[];
+  /** Space above the first element and below the last one, in points. */
+  topGap: number;
+  bottomGap: number;
+}
+
+const coverLogoWidth = 120;
+const coverTocLineHeight = 18;
+const coverTocFontSize = 11;
+// The cover holds little, so it sits slightly above the middle of the page instead of leaving
+// the bottom third empty. 0.42 of the free space goes above it: the optical centre.
+const coverTopShare = 0.42;
+
+export function layoutCover(
+  fonts: PdfFontSet,
+  details: CoverDetailsSpec,
+  sections: { heading: string; pageNumber: number }[],
+  logoAspect: number | null
+): CoverLayout {
+  const [, pageHeight] = pageSize;
+  // Positions are measured downwards from the first element, then moved to their place on the page.
+  let offset = 0;
+  const texts: Array<Omit<CoverTextLine, "y"> & { offset: number }> = [];
+  let logoHeight = 0;
+  let ruleOffset = 0;
+
+  const addText = (text: string, size: number, font: LayoutFont, color: LineColor, gapAfter: number): void => {
+    wrapLineToWidth(text, fonts[font], size, contentWidth).forEach(line => {
+      texts.push({ text: line, x: marginX, offset, size, font, color });
+      offset += size * 1.4;
+    });
+    offset += gapAfter;
+  };
+
+  if (logoAspect !== null) {
+    logoHeight = coverLogoWidth * logoAspect;
+    offset += logoHeight + 32;
+  } else {
+    offset += 8;
+  }
+
+  addText(details.title, 22, "bold", "primary", 8);
+  addText(details.subtitle, 13, "regular", "body", 20);
+  ruleOffset = offset;
+  offset += 22;
+  addText(`Date: ${details.date}`, 11, "regular", "body", 6);
+  if (details.confidentialityNotice) {
+    addText(details.confidentialityNotice, 11, "bold", "body", 28);
+  } else {
+    offset += 28;
+  }
+  addText("Table of Contents", 15, "bold", "primary", 12);
+
+  const tocOffsets = sections.map(() => {
+    const entryOffset = offset;
+    offset += coverTocLineHeight;
+    return entryOffset;
+  });
+
+  const contentHeight = offset - coverTocLineHeight + coverTocFontSize;
+  const free = Math.max(0, pageHeight - contentHeight);
+  const topGap = Math.max(marginTop, free * coverTopShare);
+  const startY = pageHeight - topGap;
+  const place = (down: number): number => startY - down;
+
+  return {
+    logo: logoAspect !== null
+      ? { x: marginX, y: place(logoHeight), width: coverLogoWidth, height: logoHeight }
+      : null,
+    texts: texts.map(({ offset: down, ...rest }) => ({ ...rest, y: place(down) })),
+    ruleY: place(ruleOffset),
+    toc: sections.map((section, index) => ({ ...section, y: place(tocOffsets[index]) })),
+    topGap,
+    bottomGap: pageHeight - topGap - contentHeight,
+  };
+}

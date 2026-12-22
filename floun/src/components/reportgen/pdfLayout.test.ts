@@ -3,6 +3,7 @@ import {
   bodyFontSize,
   contentWidth,
   findingIndexColumns,
+  layoutCover,
   layoutReport,
   marginBottom,
   marginX,
@@ -476,5 +477,63 @@ describe("cipher suite names in the findings table", () => {
     titleLines.forEach((line) => {
       expect(line.x + line.width).toBeLessThanOrEqual(marginX + titleColumn.width - tableCellPadding + 0.01);
     });
+  });
+});
+
+describe("the cover page", () => {
+  const details = {
+    title: "Quantum Safe Cryptography Report",
+    subtitle: "Reviewing Crypto-Readiness and Migration Signals",
+    date: "22/12/2026",
+    confidentialityNotice: "Confidential - For Internal Use Only",
+  };
+  const sections = ["1. Introduction", "2. Executive Summary", "3. Readiness Analysis", "4. Risk Assessment", "5. Recommendations", "6. Next Steps", "7. Conclusion", "8. Appendices"]
+    .map((heading, index) => ({ heading, pageNumber: index + 2 }));
+
+  test("is balanced on the page instead of hugging the top edge", async () => {
+    const cover = layoutCover(await createFonts(), details, sections, 1);
+
+    expect(cover.topGap).toBeGreaterThanOrEqual(56);
+    expect(cover.bottomGap).toBeGreaterThan(0);
+    // Slightly more room below than above, never the three to one of a top-heavy page.
+    expect(cover.bottomGap / cover.topGap).toBeGreaterThanOrEqual(1);
+    expect(cover.bottomGap / cover.topGap).toBeLessThanOrEqual(1.6);
+  });
+
+  test("keeps every element, its size, its font, its colour role and the order of the old cover", async () => {
+    const cover = layoutCover(await createFonts(), details, sections, 1);
+
+    expect(cover.texts.map(({ text, size, font, color }) => ({ text, size, font, color }))).toEqual([
+      { text: details.title, size: 22, font: "bold", color: "primary" },
+      { text: details.subtitle, size: 13, font: "regular", color: "body" },
+      { text: "Date: 22/12/2026", size: 11, font: "regular", color: "body" },
+      { text: details.confidentialityNotice, size: 11, font: "bold", color: "body" },
+      { text: "Table of Contents", size: 15, font: "bold", color: "primary" },
+    ]);
+    expect(cover.toc.map(({ heading, pageNumber }) => ({ heading, pageNumber }))).toEqual(sections);
+    expect(cover.logo).toMatchObject({ width: 120, height: 120, x: marginX });
+  });
+
+  test("keeps the old spacing between the elements, so only the position on the page changes", async () => {
+    const cover = layoutCover(await createFonts(), details, sections, 1);
+    const [title, subtitle, date, notice, tocHeading] = cover.texts;
+
+    expect(cover.logo!.y - title.y).toBeCloseTo(32 + 22 * 0, 5);
+    expect(title.y - subtitle.y).toBeCloseTo(22 * 1.4 + 8, 5);
+    expect(subtitle.y - cover.ruleY).toBeCloseTo(13 * 1.4 + 20, 5);
+    expect(cover.ruleY - date.y).toBeCloseTo(22, 5);
+    expect(date.y - notice.y).toBeCloseTo(11 * 1.4 + 6, 5);
+    expect(notice.y - tocHeading.y).toBeCloseTo(11 * 1.4 + 28, 5);
+    expect(tocHeading.y - cover.toc[0].y).toBeCloseTo(15 * 1.4 + 12, 5);
+    expect(cover.toc[0].y - cover.toc[1].y).toBe(18);
+  });
+
+  test("stays inside the page without a logo and with a long title", async () => {
+    const cover = layoutCover(await createFonts(), { ...details, title: "A very long report title ".repeat(6) }, sections, null);
+
+    expect(cover.logo).toBeNull();
+    expect(cover.topGap).toBeGreaterThanOrEqual(56);
+    expect(cover.bottomGap).toBeGreaterThanOrEqual(0);
+    cover.texts.forEach(line => expect(line.y).toBeLessThan(pageSize[1]));
   });
 });
