@@ -13,20 +13,20 @@ The 2026-12-09 dependency refresh verified the artifact and publication gate loc
 - Package path: `floun/release/floun-3.0.0.zip`
 - Alias package path: `floun/release/floun-3.0.zip`
 - Extension version: `3.0.0`
-- SHA-256: `117b3cff0337af84474b9e90d9569fe6f86b86a69545c3561257f67cc41669f2`
-- Alias SHA-256: `117b3cff0337af84474b9e90d9569fe6f86b86a69545c3561257f67cc41669f2`
-- Size bytes: `371927`
-- Two independent deterministic packaging runs produced matching SHA-256: `117b3cff0337af84474b9e90d9569fe6f86b86a69545c3561257f67cc41669f2`
+- SHA-256: `d41928933fe36d827805818b1bb567530e2348077af9191bb15ea7283def9f12`
+- Alias SHA-256: `d41928933fe36d827805818b1bb567530e2348077af9191bb15ea7283def9f12`
+- Size bytes: `371992`
+- Two independent deterministic packaging runs produced matching SHA-256: `d41928933fe36d827805818b1bb567530e2348077af9191bb15ea7283def9f12`
 
 Required archive entries:
 
 - `LICENSE.txt`
 - `NOTICE.txt`
 - `THIRD_PARTY_NOTICES.txt`
-- `assets/ai-handler-DzDzktU4.js`
-- `assets/index-DSPcIPmm.js`
+- `assets/ai-handler-Cn_m935b.js`
+- `assets/index-BearvTi0.js`
 - `assets/index-DrNg8BkU.css`
-- `assets/pdfService-Dwl2ueYi.js`
+- `assets/pdfService-DbAK0Ghz.js`
 - `assets/reportDraftingSettings-CXA6zaou.js`
 - `background.js`
 - `icons/favicon.ico`
@@ -45,7 +45,7 @@ The artifact gate verifies the Apache-2.0 license, Kryv Labs notice, generated p
 | Check | Result | Evidence |
 | --- | --- | --- |
 | Teal dependency install | Pass | Installed published `@kryv/teal@1.6.0` in the Teal soft glass refresh (1.5.0 before, 1.3.1 before that). The production and full dependency audits reported zero vulnerabilities. |
-| `npm run release:check` | Pass | 39 test files and 191 tests passed; lint, production build, production dependency audit, typecheck, and worker syntax check passed. |
+| `npm run release:check` | Pass | 39 test files and 198 tests passed; lint, production build, production dependency audit, typecheck, and worker syntax check passed. |
 | `npm run release:artifact` | Pass | Canonical and alias archives matched the recorded version, entries, size, and SHA-256. |
 | `npm run release:determinism` | Pass | Two clean package runs were byte-identical. |
 | `npm run store:check` | Pass | Required store documents and 128x128, 1280x800, and 440x280 PNG assets passed. |
