@@ -892,7 +892,6 @@ function layoutAnalysisSection(state: LayoutState, fonts: PdfFontSet, plan: Extr
 function layoutAppendixSection(state: LayoutState, fonts: PdfFontSet, plan: Extract<SectionPlan, { type: "appendix" }>): void {
   const entryTitleSize = 10.5;
   const entryTitleLineHeight = smallLineHeight(entryTitleSize);
-  const subHeadingHeight = smallLineHeight(subHeadingFontSize) + 4;
   // A title that fits stays on one line, a longer one wraps (names break after an underscore).
   const entryTitleLines = (title: string) => fonts.bold.widthOfTextAtSize(title, entryTitleSize) <= contentWidth
     ? [title]
