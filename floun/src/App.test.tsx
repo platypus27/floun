@@ -231,3 +231,84 @@ test('renders expandable finding rows with structured explanation fields', async
     expect(document.body.textContent).not.toContain('secretRawToken');
   });
 });
+
+describe('settings messages', () => {
+  const open = async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /ai drafting/i }));
+    return screen.findByLabelText(/deepseek api key/i);
+  };
+  const save = () => fireEvent.click(screen.getByRole('button', { name: /save ai settings/i }));
+  const message = (text: RegExp) => screen.getByText(text).closest('[data-kind]') as HTMLElement;
+
+  test('a missing key asks the user to act, as an alert', async () => {
+    await open();
+    save();
+    const alert = message(/enter a deepseek api key/i);
+    expect(alert).toHaveAttribute('data-kind', 'warning');
+    expect(alert).toHaveAttribute('role', 'alert');
+  });
+
+  test('missing consent is a warning alert, not a success', async () => {
+    const input = await open();
+    fireEvent.change(input, { target: { value: 'sk-user-owned-key' } });
+    save();
+    const alert = message(/consent is required before deepseek drafting can be enabled/i);
+    expect(alert).toHaveAttribute('data-kind', 'warning');
+    expect(alert).toHaveAttribute('role', 'alert');
+  });
+
+  test('a saved key is a success status', async () => {
+    const input = await open();
+    fireEvent.change(input, { target: { value: 'sk-user-owned-key' } });
+    fireEvent.click(screen.getByLabelText(/i consent/i));
+    save();
+    const status = await screen.findByText(/drafting is enabled with your key saved/i);
+    expect(status.closest('[data-kind]')).toHaveAttribute('data-kind', 'success');
+    expect(status.closest('[data-kind]')).toHaveAttribute('role', 'status');
+  });
+
+  test('a failed save is a danger alert', async () => {
+    const input = await open();
+    storageLocal.set.mockRejectedValueOnce(new Error('quota'));
+    fireEvent.change(input, { target: { value: 'sk-user-owned-key' } });
+    fireEvent.click(screen.getByLabelText(/i consent/i));
+    save();
+    const alert = (await screen.findByText(/could not be saved in this browser profile/i)).closest('[data-kind]');
+    expect(alert).toHaveAttribute('data-kind', 'danger');
+    expect(alert).toHaveAttribute('role', 'alert');
+  });
+
+  const saveKey = async () => {
+    const input = await open();
+    fireEvent.change(input, { target: { value: 'sk-user-owned-key' } });
+    fireEvent.click(screen.getByLabelText(/i consent/i));
+    save();
+    await screen.findByText(/^saved on this device$/i);
+  };
+
+  test('replacing a key guides the user as an info status', async () => {
+    await saveKey();
+    fireEvent.click(screen.getByRole('button', { name: /replace key/i }));
+    const status = message(/enter the replacement key and consent again/i);
+    expect(status).toHaveAttribute('data-kind', 'info');
+    expect(status).toHaveAttribute('role', 'status');
+  });
+
+  test('removing a key is a success status', async () => {
+    await saveKey();
+    fireEvent.click(screen.getByRole('button', { name: /remove key/i }));
+    const status = (await screen.findByText(/settings were removed/i)).closest('[data-kind]');
+    expect(status).toHaveAttribute('data-kind', 'success');
+    expect(status).toHaveAttribute('role', 'status');
+  });
+
+  test('a failed removal is a danger alert', async () => {
+    await saveKey();
+    storageLocal.remove.mockRejectedValueOnce(new Error('denied'));
+    fireEvent.click(screen.getByRole('button', { name: /remove key/i }));
+    const alert = (await screen.findByText(/could not be removed from this browser profile/i)).closest('[data-kind]');
+    expect(alert).toHaveAttribute('data-kind', 'danger');
+    expect(alert).toHaveAttribute('role', 'alert');
+  });
+});
