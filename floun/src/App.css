@@ -34,7 +34,6 @@ button {
 .teal-dialog-content {
   width: calc(100vw - 32px);
   max-width: 368px;
-  transform: translate(-50%, -50%);
 }
 
 .app-shell {
@@ -83,6 +82,11 @@ button {
 .scan-card {
   padding: 18px;
   overflow: hidden;
+}
+
+.scan-state {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .scan-card > div:first-child {
@@ -290,7 +294,7 @@ button {
   display: grid;
   gap: 3px;
   padding: 9px 5px;
-  border-radius: 12px;
+  border-radius: var(--teal-radius-control);
   text-align: center;
 }
 
@@ -303,11 +307,6 @@ button {
   color: var(--teal-color-on-surface);
   font-family: var(--teal-font-headline);
   font-size: 1rem;
-}
-
-.finding-list {
-  border-radius: var(--teal-radius-control);
-  box-shadow: none;
 }
 
 .finding-summary {
@@ -367,7 +366,7 @@ body::-webkit-scrollbar {
 }
 
 body::-webkit-scrollbar-thumb {
-  border-radius: 999px;
+  border-radius: var(--teal-radius-pill);
   background: color-mix(in srgb, var(--teal-color-primary) 55%, transparent);
 }
 
@@ -397,31 +396,13 @@ body {
     var(--teal-color-background);
 }
 
-.brand-bar {
-  background: color-mix(in srgb, var(--teal-color-surface) 90%, transparent);
-  backdrop-filter: blur(16px);
-}
-
-.scan-card {
-  background:
-    linear-gradient(135deg, var(--teal-color-surface), color-mix(in srgb, var(--teal-color-primary-container) 70%, transparent));
-}
-
 .scan-symbol,
 .key-icon {
   background: color-mix(in srgb, var(--teal-color-primary) 10%, transparent);
 }
 
-.ready-state {
-  background: color-mix(in srgb, var(--teal-color-surface-container) 80%, transparent);
-}
-
 .scanner-orbit {
   background: color-mix(in srgb, var(--teal-color-primary) 6%, transparent);
-}
-
-.saved-key-card {
-  background: var(--teal-color-surface-container);
 }
 
 .metric-grid > div {

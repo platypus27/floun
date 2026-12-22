@@ -66,6 +66,10 @@ const severityVariant = (severity: AnalysisFinding['severity']) => {
   }
 };
 
+type SettingsNoticeKind = 'info' | 'success' | 'warning' | 'danger';
+// The kind travels with the text, so wording never decides how a message looks or is announced.
+interface SettingsNotice { kind: SettingsNoticeKind; text: string }
+
 const FindingDetail: React.FC<{ finding: AnalysisFinding }> = ({ finding }) => (
   <div className="finding-detail">
     {finding.rationale && <p><strong>Rationale:</strong> {finding.rationale}</p>}
@@ -189,7 +193,8 @@ const App: React.FC = () => {
   const [editingKey, setEditingKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [consented, setConsented] = useState(false);
-  const [settingsMessage, setSettingsMessage] = useState<string | null>(null);
+  const [settingsNotice, setSettingsNotice] = useState<SettingsNotice | null>(null);
+  const notify = (kind: SettingsNoticeKind, text: string) => setSettingsNotice({ kind, text });
 
   useEffect(() => {
     let active = true;
@@ -240,11 +245,11 @@ const App: React.FC = () => {
 
   const handleSaveSettings = async () => {
     if (!apiKey.trim()) {
-      setSettingsMessage('Enter a DeepSeek API key before saving.');
+      notify('warning', 'Enter a DeepSeek API key before saving.');
       return;
     }
     if (!consented) {
-      setSettingsMessage('Consent is required before DeepSeek drafting can be enabled.');
+      notify('warning', 'Consent is required before DeepSeek drafting can be enabled.');
       return;
     }
     try {
@@ -253,9 +258,9 @@ const App: React.FC = () => {
       setEditingKey(false);
       setApiKey('');
       setConsented(false);
-      setSettingsMessage('DeepSeek drafting is enabled with your key saved on this device.');
+      notify('success', 'DeepSeek drafting is enabled with your key saved on this device.');
     } catch {
-      setSettingsMessage('AI settings could not be saved in this browser profile.');
+      notify('danger', 'AI settings could not be saved in this browser profile.');
     }
   };
 
@@ -263,14 +268,14 @@ const App: React.FC = () => {
     setEditingKey(true);
     setApiKey('');
     setConsented(false);
-    setSettingsMessage('Enter the replacement key and consent again before saving.');
+    notify('info', 'Enter the replacement key and consent again before saving.');
   };
 
   const handleCancelReplace = () => {
     setEditingKey(false);
     setApiKey('');
     setConsented(false);
-    setSettingsMessage(null);
+    setSettingsNotice(null);
   };
 
   const handleClearSettings = async () => {
@@ -280,9 +285,9 @@ const App: React.FC = () => {
       setEditingKey(true);
       setApiKey('');
       setConsented(false);
-      setSettingsMessage('DeepSeek settings were removed. Local PDF drafting remains available.');
+      notify('success', 'DeepSeek settings were removed. Local PDF drafting remains available.');
     } catch {
-      setSettingsMessage('DeepSeek settings could not be removed from this browser profile.');
+      notify('danger', 'DeepSeek settings could not be removed from this browser profile.');
     }
   };
 
@@ -312,7 +317,7 @@ const App: React.FC = () => {
               <CardTitle titleAs="h2">Current site</CardTitle>
               <CardDescription>On-demand analysis. Nothing runs until you start it.</CardDescription>
             </div>
-            <Badge variant={scanState.variant}>{scanState.label}</Badge>
+            <Badge className="scan-state" variant={scanState.variant}>{scanState.label}</Badge>
           </CardHeader>
           <CardContent className="scan-card-content">
             <div className="scan-symbol" aria-hidden="true"><Radar /></div>
@@ -366,7 +371,7 @@ const App: React.FC = () => {
                   value={apiKey}
                   onChange={(event) => {
                     setApiKey(event.target.value);
-                    setSettingsMessage(null);
+                    setSettingsNotice(null);
                   }}
                 />
               </Field>
@@ -375,7 +380,7 @@ const App: React.FC = () => {
                 checked={consented}
                 onCheckedChange={(checked) => {
                   setConsented(checked === true);
-                  setSettingsMessage(null);
+                  setSettingsNotice(null);
                 }}
                 label="I consent to DeepSeek drafting"
                 description="Only redacted findings are sent when I generate a report."
@@ -388,9 +393,14 @@ const App: React.FC = () => {
               </div>
             </div>
           )}
-          {settingsMessage && (
-            <Alert className="settings-message" variant={settingsMessage.includes('enabled') ? 'success' : 'info'}>
-              {settingsMessage}
+          {settingsNotice && (
+            <Alert
+              className="settings-message"
+              variant={settingsNotice.kind}
+              data-kind={settingsNotice.kind}
+              role={settingsNotice.kind === 'warning' || settingsNotice.kind === 'danger' ? 'alert' : 'status'}
+            >
+              {settingsNotice.text}
             </Alert>
           )}
         </Dialog>

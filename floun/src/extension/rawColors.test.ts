@@ -30,6 +30,18 @@ const LITERAL_ONLY = [
   "../docs/store/assets",
 ];
 
+// Blur and shadow are surface looks that Teal owns (ADR-0015: glass, depth and radius tokens).
+// Floun may only set them to none or to a Teal token, so a new raw blur or shadow fails here.
+const ALLOWED_SURFACE_EFFECTS = new Map<string, { reason: string; values: string[] }>([
+  [
+    "../docs/store/assets/floun-store-screenshot-source.html",
+    {
+      reason: "Static store artwork that is rendered to a PNG; it is not Floun's running UI and cannot load Teal tokens.",
+      values: ["0 30px 70px rgb(26 35 38 / 0.18), 0 8px 22px rgb(26 35 38 / 0.12)"],
+    },
+  ],
+]);
+
 const SCANNED_EXTENSIONS = [".css", ".ts", ".tsx", ".html", ".json", ".svg", ".mjs"];
 const SCANNED_ROOTS = ["src", "public", "scripts", "fixtures", "index.html", "../docs/brand", "../docs/store/assets"];
 const SKIPPED = [/\.test\.tsx?$/, /node_modules/];
@@ -68,6 +80,16 @@ function rawColors(source: string, file = "sample.css"): string[] {
     ...namedColors(source, file),
     ...(source.match(RETIRED_VARIABLE) ?? []),
   ];
+}
+
+const SURFACE_EFFECT = /(?:-webkit-)?(?:backdrop-filter|box-shadow|backdropFilter|boxShadow|WebkitBackdropFilter)["']?\s*[:=]\s*([^;}]*)/gi;
+const TEAL_TOKEN_OR_NONE = /^["'`]?\s*(?:none|var\(\s*--teal-[\w-]+\s*\))\s*(?:!important)?\s*["'`]?$/i;
+
+function rawSurfaceEffects(source: string, allowedValues: string[] = []): string[] {
+  return [...source.matchAll(SURFACE_EFFECT)]
+    .filter(match => !TEAL_TOKEN_OR_NONE.test(match[1].trim()))
+    .filter(match => !allowedValues.includes(match[1].trim().replace(/\s+/g, " ")))
+    .map(match => match[0].trim());
 }
 
 function tealValues(): Set<string> {
@@ -121,6 +143,31 @@ describe("raw colours in the source", () => {
       .filter(entry => entry.colors.length > 0);
 
     expect(offenders).toEqual([]);
+  });
+
+  it("detects raw blur and shadow, and accepts Teal tokens", () => {
+    for (const sample of ["backdrop-filter: blur(16px);", "-webkit-backdrop-filter: blur(4px)", "box-shadow: 0 1px 2px black;", "box-shadow: 0 0 0 1px var(--teal-border-subtle);", 'style={{ boxShadow: "0 1px 2px #000" }}', "backdrop-filter: var(--teal-glass-filter) blur(2px);", "box-shadow: var(--teal-depth-1),\n  0 0 8px red;"]) {
+      expect(rawSurfaceEffects(sample), sample).not.toEqual([]);
+    }
+    for (const sample of ["box-shadow: none;", "box-shadow: var(--teal-depth-2);", "backdrop-filter: none;", "box-shadow: var(--teal-depth-1) !important;", "filter: blur(2px);"]) {
+      expect(rawSurfaceEffects(sample), sample).toEqual([]);
+    }
+  });
+
+  it("sets no raw blur or shadow outside the justified list", () => {
+    const offenders = files
+      .map(file => ({ file: name(file), effects: rawSurfaceEffects(readFileSync(file, "utf8"), ALLOWED_SURFACE_EFFECTS.get(name(file))?.values) }))
+      .filter(entry => entry.effects.length > 0);
+
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps the surface allow list short and every entry justified", () => {
+    expect(ALLOWED_SURFACE_EFFECTS.size).toBeLessThanOrEqual(3);
+    for (const [file, { reason }] of ALLOWED_SURFACE_EFFECTS) {
+      expect(reason.length, file).toBeGreaterThan(30);
+      expect(files.map(name), `${file} is on the allow list but is not scanned`).toContain(file);
+    }
   });
 
   it("keeps the allow list short and every entry justified", () => {
