@@ -1,4 +1,4 @@
-import { PDFDocument, PDFPage, RGB, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, PDFPage, RGB, StandardFonts } from "pdf-lib";
 import { saveAs } from "file-saver";
 import type { ReportContent } from "./reportDocument";
 import {
@@ -10,12 +10,11 @@ import {
   pageSize,
   sectionDefinitions,
   wrapLineToWidth,
-  type LineColor,
   type PdfFontSet,
-  type RectFill,
   type ReportLayout,
   type SectionPlan,
 } from "./pdfLayout";
+import { rectFills, reportColors } from "./reportColors";
 
 interface CoverDetails {
   title: string;
@@ -32,26 +31,6 @@ interface ChromeRuntimeAssetApi {
 }
 
 const defaultReportLogoAssetPath = "icons/floun.png";
-
-const reportColors: Record<LineColor, RGB> = {
-  primary: rgb(15 / 255, 106 / 255, 108 / 255),
-  body: rgb(34 / 255, 66 / 255, 58 / 255),
-  muted: rgb(76 / 255, 106 / 255, 96 / 255),
-  white: rgb(1, 1, 1),
-  severityVulnerable: rgb(179 / 255, 55 / 255, 43 / 255),
-  severityReview: rgb(180 / 255, 83 / 255, 9 / 255),
-  severitySafe: rgb(21 / 255, 128 / 255, 61 / 255),
-  severityInfo: rgb(76 / 255, 106 / 255, 96 / 255),
-};
-
-const rectFills: Record<RectFill, RGB> = {
-  zebra: rgb(247 / 255, 240 / 255, 222 / 255),
-  rule: rgb(238 / 255, 226 / 255, 200 / 255),
-  pillVulnerable: reportColors.severityVulnerable,
-  pillReview: reportColors.severityReview,
-  pillSafe: reportColors.severitySafe,
-  pillInfo: reportColors.severityInfo,
-};
 
 const ruleColor = rectFills.rule;
 const footerFontSize = 9;

@@ -1,9 +1,6 @@
 :root {
-  --app-glow-a: color-mix(in srgb, var(--teal-color-primary) 14%, transparent);
-  --app-glow-b: color-mix(in srgb, var(--teal-color-secondary) 12%, transparent);
   font-family: var(--teal-font-body);
   color: var(--teal-color-on-background);
-  background: var(--teal-color-background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -23,10 +20,6 @@ body,
 body {
   width: 400px;
   overflow-x: hidden;
-  background:
-    radial-gradient(circle at 10% -10%, var(--app-glow-a), transparent 36%),
-    radial-gradient(circle at 100% 16%, var(--app-glow-b), transparent 30%),
-    var(--teal-color-background);
 }
 
 button,
@@ -53,8 +46,6 @@ button {
   min-height: 84px;
   padding: 16px 18px;
   border-bottom: 1px solid var(--teal-border-subtle);
-  background: color-mix(in srgb, var(--teal-color-surface) 90%, transparent);
-  backdrop-filter: blur(16px);
 }
 
 .brand-copy {
@@ -92,8 +83,6 @@ button {
 .scan-card {
   padding: 18px;
   overflow: hidden;
-  background:
-    linear-gradient(135deg, var(--teal-color-surface), color-mix(in srgb, var(--teal-color-primary-container) 70%, transparent));
 }
 
 .scan-card > div:first-child {
@@ -122,7 +111,6 @@ button {
   place-items: center;
   border-radius: var(--teal-radius-control);
   color: var(--teal-color-primary);
-  background: color-mix(in srgb, var(--teal-color-primary) 10%, transparent);
 }
 
 .scan-symbol svg,
@@ -143,7 +131,6 @@ button {
 .ready-state {
   min-height: 210px;
   padding: 28px 22px;
-  background: color-mix(in srgb, var(--teal-color-surface-container) 80%, transparent);
 }
 
 .scanning-state {
@@ -169,7 +156,6 @@ button {
   height: 118px;
   place-items: center;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--teal-color-primary) 6%, transparent);
   isolation: isolate;
 }
 
@@ -229,7 +215,6 @@ button {
 
 .saved-key-card {
   padding: 16px;
-  background: var(--teal-color-surface-container);
 }
 
 .saved-key-card > div:first-child {
@@ -307,7 +292,6 @@ button {
   padding: 9px 5px;
   border-radius: 12px;
   text-align: center;
-  background: var(--teal-color-surface-container-high);
 }
 
 .metric-grid span {
@@ -393,4 +377,53 @@ body::-webkit-scrollbar-thumb {
   .scanner-sweep {
     animation: none;
   }
+}
+
+/*
+ * Floun surface styles. Every Floun-owned background, glow and blur lives in
+ * this one block, built only from Teal tokens, so the next Teal surface look
+ * can replace it without touching layout rules above.
+ */
+:root {
+  --app-glow-a: color-mix(in srgb, var(--teal-color-primary) 14%, transparent);
+  --app-glow-b: color-mix(in srgb, var(--teal-color-secondary) 12%, transparent);
+  background: var(--teal-color-background);
+}
+
+body {
+  background:
+    radial-gradient(circle at 10% -10%, var(--app-glow-a), transparent 36%),
+    radial-gradient(circle at 100% 16%, var(--app-glow-b), transparent 30%),
+    var(--teal-color-background);
+}
+
+.brand-bar {
+  background: color-mix(in srgb, var(--teal-color-surface) 90%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+.scan-card {
+  background:
+    linear-gradient(135deg, var(--teal-color-surface), color-mix(in srgb, var(--teal-color-primary-container) 70%, transparent));
+}
+
+.scan-symbol,
+.key-icon {
+  background: color-mix(in srgb, var(--teal-color-primary) 10%, transparent);
+}
+
+.ready-state {
+  background: color-mix(in srgb, var(--teal-color-surface-container) 80%, transparent);
+}
+
+.scanner-orbit {
+  background: color-mix(in srgb, var(--teal-color-primary) 6%, transparent);
+}
+
+.saved-key-card {
+  background: var(--teal-color-surface-container);
+}
+
+.metric-grid > div {
+  background: var(--teal-color-surface-container-high);
 }

@@ -340,3 +340,56 @@ describe("layoutReport", () => {
     expect(rowsOnPage.length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("finding block severity pill", () => {
+  const findingPlan = (titles: string[]): SectionPlan[] => [{
+    heading: "1. Analysis", type: "analysis",
+    intro: "",
+    counts: { vulnerable: titles.length, review: 0, safe: 0, informational: 0 },
+    findings: titles.map(title => ({
+      title,
+      severity: "Review",
+      location: "SSL Header",
+      confidence: "Medium",
+      fields: [{ label: "Rationale", value: "Short." }],
+    })),
+  }];
+
+  const longTitles = [
+    "TLS 1.3 cipher needs migration review: TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+    "TLS 1.3 cipher needs migration review: TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384_AND_A_VERY_LONG_UNBROKEN_SUFFIX_NAME_THAT_CANNOT_FIT_ON_ONE_LINE_AT_ALL",
+    "Certificate uses a signature algorithm that needs a careful migration review before the next audit cycle ends",
+  ];
+
+  test.each(longTitles)("keeps the pill and title inside the margins: %s", async title => {
+    const fonts = await createFonts();
+    const layout = layoutReport(fonts, findingPlan([title]));
+    const right = pageSize[0] - marginX;
+    const pill = layout.rects.filter(rect => rect.fill === "pillReview");
+
+    expect(pill).toHaveLength(1);
+    expect(pill[0].x).toBeGreaterThanOrEqual(marginX);
+    expect(pill[0].x + pill[0].width).toBeLessThanOrEqual(right);
+    for (const line of layout.lines.filter(entry => entry.kind === "findingTitle" || entry.kind === "pill")) {
+      expect(line.x + line.width, line.text).toBeLessThanOrEqual(right);
+    }
+    expect(layout.lines.filter(entry => entry.kind === "findingTitle").map(entry => entry.text).join("").replace(/[\s-]/g, "")).toBe(title.replace(/[\s-]/g, ""));
+    expectLayoutWithinMargins(layout);
+  });
+
+  test("leaves a short title on one line with the pill right after it", async () => {
+    const fonts = await createFonts();
+    const layout = layoutReport(fonts, findingPlan(["Found MD5 Hashing"]));
+    const titles = layout.lines.filter(entry => entry.kind === "findingTitle");
+    const pill = layout.rects.find(rect => rect.fill === "pillReview")!;
+    const pillText = layout.lines.find(entry => entry.kind === "pill")!;
+
+    expect(titles).toHaveLength(1);
+    expect(titles[0].x).toBe(marginX);
+    expect(pill.x).toBe(marginX + titles[0].width + 8);
+    expect(pill.y).toBe(titles[0].y - 2);
+    expect(pillText.x).toBe(pill.x + 6);
+    expect(pillText.y).toBe(titles[0].y + 1.5);
+  });
+});
+
