@@ -312,7 +312,7 @@ const App: React.FC = () => {
               <CardTitle titleAs="h2">Current site</CardTitle>
               <CardDescription>On-demand analysis. Nothing runs until you start it.</CardDescription>
             </div>
-            <Badge variant={scanState.variant}>{scanState.label}</Badge>
+            <Badge className="scan-state" variant={scanState.variant}>{scanState.label}</Badge>
           </CardHeader>
           <CardContent className="scan-card-content">
             <div className="scan-symbol" aria-hidden="true"><Radar /></div>
