@@ -2,7 +2,7 @@
 
 Status: release candidate verified locally on Linux on 2026-07-20; artifact evidence and the local fixture Chrome QA were re-verified on 2026-11-22 after the round-2 and round-3 PDF report layout changes. The candidate is ready for Chrome Web Store submission, but has not been tagged, uploaded, or published.
 
-The 2026-12-22 report truth round fixed what the PDF report and the popup say. Each SSL Labs suite list keeps its own protocol id and every suite shows all protocols it is offered under (the old label named TLS 1.3 for TLS 1.2 ECDHE suites), a hybrid post-quantum group is reported only from the named groups SSL Labs lists, TLS 1.3 suites, deprecated suites and classical key exchange suites each have their own rule text, a partial scan is no longer called complete and the report says which parts did not run, cipher suite names wrap only after an underscore in the report tables and the popup, a short SSL Labs network failure is retried twice and the message now says the TLS check could not be reached, and the PDF cover page is balanced on the sheet. The package changed with the code: new SHA-256 below, taken from two deterministic packaging runs. The store pictures were retaken from the production build in a real browser on a real GPU. The before and after pages of the PDF report are in `docs/release/3.0.0/report-truth/`.
+The 2026-12-22 report truth round fixed what the PDF report and the popup say. Each SSL Labs suite list keeps its own protocol id and every suite shows all protocols it is offered under (the old label named TLS 1.3 for TLS 1.2 ECDHE suites), a hybrid post-quantum group is reported only from the named groups SSL Labs lists, TLS 1.3 suites, deprecated suites and classical key exchange suites each have their own rule text, a partial scan is no longer called complete and the report says which parts did not run, cipher suite names wrap only after an underscore in the report tables and the popup, a short SSL Labs network failure is retried twice and the message now says the TLS check could not be reached, the PDF cover page is balanced on the sheet, a finding or appendix entry keeps its heading with its first rows and never leaves one last row alone on the next page (a row taller than a page is split by line), the TLS rule limitations no longer say the scanner cannot list key exchange groups and say that a hybrid ML-KEM group protects TLS 1.3 connections only (RFC 10024), every rule shows the date it was last reviewed, and no store picture calls the scan local while every privacy text says that the hostname goes to SSL Labs on each scan. The package changed with the code: new SHA-256 below, taken from two deterministic packaging runs. The store pictures were retaken from the production build in a real browser on a real GPU. The before and after pages of the PDF report are in `docs/release/3.0.0/report-truth/`.
 
 The 2026-12-22 software rendering fix: without a GPU and at a pixel ratio above 1, Chromium (151.0.7922.34) let a sharp ghost of the Scan button and the settings gear through the dialog blur (largest L* step of the difference along their edges 3.9 to 5.7, limit 2). On a real GPU (NVIDIA RTX 3070 through ANGLE) and with SwiftShader as the GPU process the step is at most 0.8 at pixel ratios 1, 1.5 and 2, in light and dark. Floun now sets `data-teal-glass="off"` on the root element before the first render when WebGL is missing, reports a software renderer or throws (`src/glassSupport.ts`, with tests for GPU, no GPU and an error); with that, software rendering measures 0.35 or less. The answer is remembered in the popup's own `localStorage`, so later opens cost 0.006 ms before the first paint and probe again after it; the first open probes once (median 14 ms without GPU, 28 ms with). The check needs no inline script and no permission.
 
@@ -17,20 +17,20 @@ The 2026-12-09 dependency refresh verified the artifact and publication gate loc
 - Package path: `floun/release/floun-3.0.0.zip`
 - Alias package path: `floun/release/floun-3.0.zip`
 - Extension version: `3.0.0`
-- SHA-256: `ee5828bb3d57231f645c7d28d7e0808db3eda443918cd0d10741c639001ed73f`
-- Alias SHA-256: `ee5828bb3d57231f645c7d28d7e0808db3eda443918cd0d10741c639001ed73f`
-- Size bytes: `376310`
-- Two independent deterministic packaging runs produced matching SHA-256: `ee5828bb3d57231f645c7d28d7e0808db3eda443918cd0d10741c639001ed73f`
+- SHA-256: `b917276e6ba26a6cc1fa753c48604ef96d852cc5152b2093749b0c7c93a6f0be`
+- Alias SHA-256: `b917276e6ba26a6cc1fa753c48604ef96d852cc5152b2093749b0c7c93a6f0be`
+- Size bytes: `376865`
+- Two independent deterministic packaging runs produced matching SHA-256: `b917276e6ba26a6cc1fa753c48604ef96d852cc5152b2093749b0c7c93a6f0be`
 
 Required archive entries:
 
 - `LICENSE.txt`
 - `NOTICE.txt`
 - `THIRD_PARTY_NOTICES.txt`
-- `assets/ai-handler-BmfJ_Gf3.js`
-- `assets/index-C_O_g7Db.js`
+- `assets/ai-handler-QNVNloQ-.js`
+- `assets/index-fWmT40Br.js`
 - `assets/index-RRnSUPOU.css`
-- `assets/pdfService-BUrkS5TW.js`
+- `assets/pdfService-Bh0Bu_oh.js`
 - `assets/reportDraftingSettings-BYEoowat.js`
 - `background.js`
 - `icons/favicon.ico`

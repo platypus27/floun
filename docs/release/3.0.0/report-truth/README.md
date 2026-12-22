@@ -1,6 +1,6 @@
 # Report truth round: PDF before and after
 
-Both reports come from the same real scan of `https://www.wikipedia.org/` in the real extension (Chromium with the unpacked build, headed, real GPU), downloaded through the report button. "Before" is the build at the start of the round, "after" is the build in this branch. Pages are 780 px wide renders of the PDF.
+The pages are from the build of the second correction round (see the end of this file for what changed after the first round). Both reports come from the same real scan of `https://www.wikipedia.org/` in the real extension (Chromium with the unpacked build, headed, real GPU), downloaded through the report button. "Before" is the build at the start of the round, "after" is the build in this branch. Pages are 780 px wide renders of the PDF.
 
 | Before (9 pages) | After (7 pages) |
 | --- | --- |
@@ -30,3 +30,13 @@ Measured in the real popup (light and dark) from rendered pixels, and for the PD
 | Neutral count | 6.25 | 5.80 |
 
 All are at or above 4.5. The PDF colours did not change.
+
+## Second round (after the review of the first)
+
+The after pages were retaken from the final build. What differs from the first after pages:
+
+1. **Page breaks.** A finding heading stays with at least its first three rows, an appendix entry title stays with its first two rows and a sub-heading ("TLS Results:") stays with its first entry. When a finding splits, the next page holds at least two rows, so a single last row ("Evidence") no longer starts a page alone (it did on page 4) and an appendix entry title is no longer the last line of a page (it was on page 6). A row taller than a page is split by line, so a very long finding still breaks and ends. Layout tests sweep every start position.
+2. **Appendix titles** wrap at an underscore instead of running past the right margin when the protocol list is long.
+3. **Rule text.** The limitation of the TLS 1.2 suite rule no longer says the scanner cannot list key exchange groups (the same report lists X25519MLKEM768). It now says that a server offering the suite does not show that clients negotiate it, and that a hybrid ML-KEM group offered by the same server protects TLS 1.3 connections only, because RFC 10024 defines these groups for TLS 1.3. The hybrid group finding says the same and cites RFC 10024. The unknown suite fallback speaks of the suite list instead of the scanner.
+4. **"Updated" dates.** Each rule shows when its content was last reviewed: 2026-12-22 for rules written in the first round, 2026-12-23 for rules reworded in the second, 2026-06-05 for rules that did not change (for example the certificate rule on the last page).
+5. **Cover.** Same layout; the date line is the day of the new scan and the contents list holds the new page numbers.
