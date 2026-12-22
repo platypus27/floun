@@ -145,6 +145,12 @@ const severityMeta: Record<string, { color: LineColor; pillFill: RectFill }> = {
 };
 
 export const tableFontSize = 9.5;
+
+// A finding keeps its title with its first three rows and, when it splits, leaves two rows or more on the last page.
+export const findingMinHeadRows = 3;
+export const findingMinTailRows = 2;
+export const appendixMinHeadRows = 2;
+export const appendixMinTailRows = 2;
 const tableLineHeight = 12.5;
 export const tableCellPadding = 4;
 const smallLineFactor = 1.35;
@@ -447,12 +453,11 @@ function layoutSectionHeading(state: LayoutState, fonts: PdfFontSet, heading: st
   state.cursorY -= headingLineHeight + paragraphGap;
 }
 
-function layoutSubHeading(state: LayoutState, fonts: PdfFontSet, text: string): void {
+function layoutSubHeading(state: LayoutState, fonts: PdfFontSet, text: string, keepWithHeight = 0): void {
   const lineHeight = smallLineHeight(subHeadingFontSize);
 
-  if (state.cursorY - lineHeight < marginBottom) {
-    state.pageIndex += 1;
-    state.cursorY = pageSize[1] - marginTop;
+  if (state.cursorY - (lineHeight + 4 + keepWithHeight) < marginBottom) {
+    startNewPageUnlessAtTop(state);
   }
 
   pushLine(state, {
@@ -577,64 +582,154 @@ function layoutTable(
   state.cursorY -= sectionGap;
 }
 
+const pageContentHeight = pageSize[1] - marginTop - marginBottom;
+
+function pageTop(): number {
+  return pageSize[1] - marginTop;
+}
+
+function startNewPage(state: LayoutState): void {
+  state.pageIndex += 1;
+  state.cursorY = pageTop();
+}
+
+// Moves to the next page unless the cursor already sits at the top of one: a block taller than a page
+// would otherwise leave a blank page behind and still not fit.
+function startNewPageUnlessAtTop(state: LayoutState): void {
+  if (state.cursorY < pageTop() - 0.5) {
+    startNewPage(state);
+  }
+}
+
+interface GridRow {
+  field: FieldSpec;
+  valueLines: string[];
+  height: number;
+  // A row taller than a page cannot move whole; it is written line by line across pages.
+  oversize: boolean;
+}
+
+function measureGridRows(fonts: PdfFontSet, fields: FieldSpec[], indent: number, labelWidth: number): GridRow[] {
+  const valueX = marginX + indent + labelWidth + 10;
+  const valueWidth = pageSize[0] - marginX - valueX;
+  const lineHeight = smallLineHeight(tableFontSize);
+
+  return fields.map(field => {
+    const valueLines = wrapLineToWidth(field.value, fonts.regular, tableFontSize, Math.max(valueWidth, tableFontSize * 2));
+    const height = Math.max(valueLines.length, 1) * lineHeight + 3;
+    return { field, valueLines, height, oversize: height > pageContentHeight };
+  });
+}
+
+// How many leading rows must stay together: a block of fewer than minHead + minTail rows stays whole,
+// a longer one may split but keeps minHead rows on its first page and minTail rows on its last.
+export function rowsToKeepTogether(rowCount: number, minHead: number, minTail: number): number {
+  return rowCount < minHead + minTail ? rowCount : minHead;
+}
+
 function layoutFieldGrid(
   state: LayoutState,
   fonts: PdfFontSet,
   fields: FieldSpec[],
   labelWidth: number,
-  indent: number
+  indent: number,
+  minHead: number,
+  minTail: number
 ): void {
   const labelX = marginX + indent;
   const valueX = labelX + labelWidth + 10;
-  const valueWidth = pageSize[0] - marginX - valueX;
   const lineHeight = smallLineHeight(tableFontSize);
+  const rows = measureGridRows(fonts, fields, indent, labelWidth);
+  const headRows = rowsToKeepTogether(rows.length, minHead, minTail);
 
-  fields.forEach(field => {
-    const valueLines = wrapLineToWidth(field.value, fonts.regular, tableFontSize, Math.max(valueWidth, tableFontSize * 2));
-    const rowHeight = Math.max(valueLines.length, 1) * lineHeight + 3;
+  const pushLabel = (text: string) => pushLine(state, {
+    x: labelX,
+    y: state.cursorY - tableFontSize,
+    width: fonts.bold.widthOfTextAtSize(text, tableFontSize),
+    size: tableFontSize,
+    font: "bold",
+    color: "muted",
+    kind: "label",
+    text,
+  });
+  const pushValue = (text: string, y: number) => pushLine(state, {
+    x: valueX,
+    y,
+    width: fonts.regular.widthOfTextAtSize(text, tableFontSize),
+    size: tableFontSize,
+    font: "regular",
+    color: "body",
+    kind: "value",
+    text,
+  });
 
-    if (state.cursorY - rowHeight < marginBottom) {
-      state.pageIndex += 1;
-      state.cursorY = pageSize[1] - marginTop;
+  let start = 0;
+  while (start < rows.length) {
+    const row = rows[start];
+
+    if (row.oversize) {
+      // Keep the label with at least two lines of its value, then flow the rest across pages.
+      if (state.cursorY - (2 * lineHeight + 3) < marginBottom) {
+        startNewPageUnlessAtTop(state);
+      }
+      pushLabel(row.field.label);
+      row.valueLines.forEach(line => {
+        if (state.cursorY - lineHeight < marginBottom) {
+          startNewPage(state);
+        }
+        pushValue(line, state.cursorY - tableFontSize);
+        state.cursorY -= lineHeight;
+      });
+      state.cursorY -= 3;
+      start += 1;
+      continue;
     }
 
-    pushLine(state, {
-      x: labelX,
-      y: state.cursorY - tableFontSize,
-      width: fonts.bold.widthOfTextAtSize(field.label, tableFontSize),
-      size: tableFontSize,
-      font: "bold",
-      color: "muted",
-      kind: "label",
-      text: field.label,
-    });
+    let fit = 0;
+    let used = 0;
+    while (start + fit < rows.length && !rows[start + fit].oversize && state.cursorY - used - rows[start + fit].height >= marginBottom) {
+      used += rows[start + fit].height;
+      fit += 1;
+    }
 
-    valueLines.forEach((line, lineIndex) => {
-      pushLine(state, {
-        x: valueX,
-        y: state.cursorY - tableFontSize - lineIndex * lineHeight,
-        width: fonts.regular.widthOfTextAtSize(line, tableFontSize),
-        size: tableFontSize,
-        font: "regular",
-        color: "body",
-        kind: "value",
-        text: line,
-      });
-    });
+    const left = rows.length - (start + fit);
+    const lastIsOversize = rows[rows.length - 1].oversize;
+    // A single last row must not sit alone on the next page: take one more row along with it.
+    if (left === 1 && !lastIsOversize && fit - 1 >= (start === 0 ? headRows : 1)) {
+      fit -= 1;
+    }
 
-    state.cursorY -= rowHeight;
-  });
+    if (fit === 0) {
+      if (state.cursorY < pageTop() - 0.5) {
+        startNewPage(state);
+        continue;
+      }
+      fit = 1;
+    }
+
+    for (let index = start; index < start + fit; index += 1) {
+      const placed = rows[index];
+      pushLabel(placed.field.label);
+      placed.valueLines.forEach((line, lineIndex) => pushValue(line, state.cursorY - tableFontSize - lineIndex * lineHeight));
+      state.cursorY -= placed.height;
+    }
+    start += fit;
+
+    if (start < rows.length) {
+      startNewPage(state);
+    }
+  }
 }
 
-function measureFieldGridHeight(fonts: PdfFontSet, fields: FieldSpec[], count: number): number {
-  const valueX = marginX + findingGridIndent + findingGridLabelWidth + 10;
-  const valueWidth = pageSize[0] - marginX - valueX;
+// Height of the first `count` rows, used to keep a heading with them. A row taller than a page
+// counts only its label line and two lines of value, since the rest flows to the next page.
+function measureFieldGridHeight(fonts: PdfFontSet, fields: FieldSpec[], count: number, labelWidth: number, indent: number): number {
   const lineHeight = smallLineHeight(tableFontSize);
 
-  return fields.slice(0, count).reduce((height, field) => {
-    const valueLines = wrapLineToWidth(field.value, fonts.regular, tableFontSize, Math.max(valueWidth, tableFontSize * 2));
-    return height + Math.max(valueLines.length, 1) * lineHeight + 3;
-  }, 0);
+  return measureGridRows(fonts, fields, indent, labelWidth).slice(0, count).reduce(
+    (height, row) => height + (row.oversize ? 2 * lineHeight + 3 : row.height),
+    0
+  );
 }
 
 function layoutFindingBlock(
@@ -661,7 +756,13 @@ function layoutFindingBlock(
   const locationLines = finding.location
     ? wrapLineToWidth(finding.location, fonts.regular, tableFontSize, contentWidth)
     : [];
-  const firstRowsHeight = measureFieldGridHeight(fonts, finding.fields, 3);
+  const firstRowsHeight = measureFieldGridHeight(
+    fonts,
+    finding.fields,
+    rowsToKeepTogether(finding.fields.length, findingMinHeadRows, findingMinTailRows),
+    findingGridLabelWidth,
+    findingGridIndent
+  );
   const keepHeight =
     titleLineHeight * titleRows +
     (locationLines.length ? locationLines.length * locationLineHeight + 4 : 0) +
@@ -669,8 +770,7 @@ function layoutFindingBlock(
     8;
 
   if (state.cursorY - keepHeight < marginBottom) {
-    state.pageIndex += 1;
-    state.cursorY = pageSize[1] - marginTop;
+    startNewPageUnlessAtTop(state);
   }
 
   titleLines.forEach((line, lineIndex) => {
@@ -726,7 +826,7 @@ function layoutFindingBlock(
     state.cursorY -= 4;
   }
 
-  layoutFieldGrid(state, fonts, finding.fields, findingGridLabelWidth, findingGridIndent);
+  layoutFieldGrid(state, fonts, finding.fields, findingGridLabelWidth, findingGridIndent, findingMinHeadRows, findingMinTailRows);
 
   if (index < total - 1) {
     state.cursorY -= blockRuleGap;
@@ -792,29 +892,45 @@ function layoutAnalysisSection(state: LayoutState, fonts: PdfFontSet, plan: Extr
 function layoutAppendixSection(state: LayoutState, fonts: PdfFontSet, plan: Extract<SectionPlan, { type: "appendix" }>): void {
   const entryTitleSize = 10.5;
   const entryTitleLineHeight = smallLineHeight(entryTitleSize);
+  const subHeadingHeight = smallLineHeight(subHeadingFontSize) + 4;
+  // A title that fits stays on one line, a longer one wraps (names break after an underscore).
+  const entryTitleLines = (title: string) => fonts.bold.widthOfTextAtSize(title, entryTitleSize) <= contentWidth
+    ? [title]
+    : wrapLineToWidth(title, fonts.bold, entryTitleSize, contentWidth);
+  const entryKeepHeight = (entry: { title: string; extras: FieldSpec[] }) =>
+    entryTitleLineHeight * entryTitleLines(entry.title).length + 2 + measureFieldGridHeight(
+      fonts,
+      entry.extras,
+      rowsToKeepTogether(entry.extras.length, appendixMinHeadRows, appendixMinTailRows),
+      findingGridLabelWidth,
+      findingGridIndent
+    );
 
   plan.groups.forEach(group => {
-    layoutSubHeading(state, fonts, group.heading);
+    // A sub-heading is kept with the first rows of its first entry.
+    layoutSubHeading(state, fonts, group.heading, group.entries.length ? entryKeepHeight(group.entries[0]) : 0);
 
     group.entries.forEach(entry => {
-      if (state.cursorY - entryTitleLineHeight < marginBottom) {
-        state.pageIndex += 1;
-        state.cursorY = pageSize[1] - marginTop;
+      if (state.cursorY - entryKeepHeight(entry) < marginBottom) {
+        startNewPageUnlessAtTop(state);
       }
 
-      pushLine(state, {
-        x: marginX,
-        y: state.cursorY - entryTitleSize,
-        width: fonts.bold.widthOfTextAtSize(entry.title, entryTitleSize),
-        size: entryTitleSize,
-        font: "bold",
-        color: "body",
-        kind: "findingTitle",
-        text: entry.title,
+      entryTitleLines(entry.title).forEach(titleLine => {
+        pushLine(state, {
+          x: marginX,
+          y: state.cursorY - entryTitleSize,
+          width: fonts.bold.widthOfTextAtSize(titleLine, entryTitleSize),
+          size: entryTitleSize,
+          font: "bold",
+          color: "body",
+          kind: "findingTitle",
+          text: titleLine,
+        });
+        state.cursorY -= entryTitleLineHeight;
       });
-      state.cursorY -= entryTitleLineHeight + 2;
+      state.cursorY -= 2;
 
-      layoutFieldGrid(state, fonts, entry.extras, findingGridLabelWidth, findingGridIndent);
+      layoutFieldGrid(state, fonts, entry.extras, findingGridLabelWidth, findingGridIndent, appendixMinHeadRows, appendixMinTailRows);
       state.cursorY -= 6;
     });
   });

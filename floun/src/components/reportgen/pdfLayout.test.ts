@@ -537,3 +537,152 @@ describe("the cover page", () => {
     cover.texts.forEach(line => expect(line.y).toBeLessThan(pageSize[1]));
   });
 });
+
+describe("page breaks inside findings and appendix entries", () => {
+  const fillLine = "alpha bravo charlie delta echo foxtrot golf hotel india juliett";
+  const rowValue = "A value that wraps onto a second line because it holds enough words to be wider than the value column of the grid.";
+
+  const findingPlan = (fillerLines: number, rowsPerFinding: number, findingCount = 6): SectionPlan[] => [
+    { heading: "1. Prose", type: "prose", text: Array.from({ length: fillerLines }, () => fillLine).join("\n") },
+    {
+      heading: "2. Analysis",
+      type: "analysis",
+      intro: "",
+      counts: { vulnerable: 0, review: findingCount, safe: 0, informational: 0 },
+      findings: Array.from({ length: findingCount }, (_, finding) => ({
+        title: `Finding ${finding}`,
+        severity: "Review",
+        location: "SSL Header",
+        confidence: "Medium",
+        fields: Array.from({ length: rowsPerFinding }, (_, row) => ({ label: `F${finding}R${row}`, value: rowValue })),
+      })),
+    },
+    {
+      heading: "3. Appendix",
+      type: "appendix",
+      groups: [
+        {
+          heading: "TLS Results:",
+          entries: Array.from({ length: findingCount }, (_, entry) => ({
+            title: `Entry ${entry}`,
+            extras: Array.from({ length: 4 }, (_, row) => ({ label: `E${entry}R${row}`, value: rowValue })),
+          })),
+        },
+      ],
+    },
+  ];
+
+  const pageOf = (layout: ReturnType<typeof layoutReport>, text: string) => {
+    // The findings index table repeats each finding title, so look at the title and label lines only.
+    const line = layout.lines.find(item => item.text === text && item.kind !== "tableCell");
+    expect(line, text).toBeDefined();
+    return line!.pageIndex;
+  };
+
+  test.each([3, 5])("a heading keeps at least its first rows and the last page of a split holds at least two rows (%i rows each)", async (rows) => {
+    const fonts = await createFonts();
+
+    for (let filler = 0; filler <= 60; filler += 1) {
+      const layout = layoutReport(fonts, findingPlan(filler, rows));
+
+      for (let finding = 0; finding < 6; finding += 1) {
+        const rowPages = Array.from({ length: rows }, (_, row) => pageOf(layout, `F${finding}R${row}`));
+        const headPage = pageOf(layout, `Finding ${finding}`);
+        const keepRows = rows < 5 ? rows : 3;
+
+        for (let row = 0; row < keepRows; row += 1) {
+          expect(rowPages[row], `filler ${filler} finding ${finding} row ${row}`).toBe(headPage);
+        }
+        const perPage = new Map<number, number>();
+        rowPages.forEach(page => perPage.set(page, (perPage.get(page) || 0) + 1));
+        if (perPage.size > 1) {
+          for (const [page, count] of perPage) {
+            expect(count, `filler ${filler} finding ${finding} page ${page}`).toBeGreaterThanOrEqual(2);
+          }
+        }
+      }
+    }
+  });
+
+  test("a four-row finding is not split when only one row would be left behind", async () => {
+    const fonts = await createFonts();
+
+    for (let filler = 0; filler <= 60; filler += 1) {
+      const layout = layoutReport(fonts, findingPlan(filler, 4));
+
+      for (let finding = 0; finding < 6; finding += 1) {
+        const pages = new Set(Array.from({ length: 4 }, (_, row) => pageOf(layout, `F${finding}R${row}`)));
+        expect(pages.size, `filler ${filler} finding ${finding}`).toBe(1);
+      }
+    }
+  });
+
+  test("an appendix entry title stays with its first two rows, a split leaves two rows or more behind, and the sub-heading stays with its first entry", async () => {
+    const fonts = await createFonts();
+
+    for (let filler = 0; filler <= 60; filler += 1) {
+      const layout = layoutReport(fonts, findingPlan(filler, 5));
+
+      expect(pageOf(layout, "TLS Results:"), `filler ${filler}`).toBe(pageOf(layout, "Entry 0"));
+      for (let entry = 0; entry < 6; entry += 1) {
+        const rowPages = Array.from({ length: 4 }, (_, row) => pageOf(layout, `E${entry}R${row}`));
+        const titlePage = pageOf(layout, `Entry ${entry}`);
+
+        expect(rowPages[0], `filler ${filler} entry ${entry}`).toBe(titlePage);
+        expect(rowPages[1], `filler ${filler} entry ${entry}`).toBe(titlePage);
+        expect(rowPages[2], `filler ${filler} entry ${entry}`).toBe(rowPages[3]);
+      }
+    }
+  });
+
+  test("a finding taller than a page still breaks, keeps every line, adds no blank page and ends", async () => {
+    const fonts = await createFonts();
+    const hugeValue = Array.from({ length: 160 }, () => fillLine).join(" ");
+    const plan: SectionPlan[] = [
+      { heading: "1. Prose", type: "prose", text: Array.from({ length: 20 }, () => fillLine).join("\n") },
+      {
+        heading: "2. Analysis",
+        type: "analysis",
+        intro: "",
+        counts: { vulnerable: 0, review: 2, safe: 0, informational: 0 },
+        findings: [
+          { title: "Huge", severity: "Review", location: "SSL Header", confidence: "Medium", fields: [
+            { label: "Small", value: "one" },
+            { label: "Huge", value: hugeValue },
+            { label: "Tail", value: "two" },
+            { label: "Last", value: "three" },
+          ] },
+          { title: "After", severity: "Review", fields: [{ label: "Only", value: "x" }] },
+        ],
+      },
+    ];
+
+    const layout = layoutReport(fonts, plan);
+    const valueText = layout.lines.filter(line => line.kind === "value").map(line => line.text).join(" ");
+
+    expect(layout.pageCount).toBeGreaterThan(2);
+    expect(layout.pageCount).toBeLessThan(10);
+    expect(valueText.split(" ").filter(word => word === "alpha").length).toBe(160);
+    for (let page = 0; page < layout.pageCount; page += 1) {
+      expect(layout.lines.some(line => line.pageIndex === page), `page ${page}`).toBe(true);
+    }
+    expect(pageOf(layout, "Huge")).toBe(pageOf(layout, "Small"));
+    expect(pageOf(layout, "Tail")).toBe(pageOf(layout, "Last"));
+    expectLayoutWithinMargins(layout);
+  });
+  test("an appendix entry title with the longest IANA name and the longest protocol list stays inside the margins", async () => {
+    const fonts = await createFonts();
+    const { names } = (await import("../../testing/iana-tls-cipher-suite-names.json")).default;
+    const prefix = "TLS 1.0, TLS 1.1 and TLS 1.2 cipher needs migration review: ";
+    const layout = layoutReport(fonts, [{
+      heading: "1. Appendices",
+      type: "appendix",
+      groups: [{ heading: "TLS Results:", entries: names.map(name => ({ title: prefix + name, extras: [{ label: "Rule ID", value: "x" }] })) }],
+    }]);
+
+    expectLayoutWithinMargins(layout);
+    const titles = layout.lines.filter(line => line.kind === "findingTitle").map(line => line.text);
+    expect(titles.join("").replace(/\s/g, "")).toContain(names[names.length - 1].replace(/\s/g, ""));
+  });
+
+});
