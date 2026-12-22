@@ -55,3 +55,25 @@ test("the v3 store contract matches the Teal UI and shipped BYOK behavior", () =
 });
 
 export {};
+
+test("no store text or picture says the scan is local, and every privacy text says the hostname goes to SSL Labs and when", () => {
+  const pictureTexts = [
+    readRepoFile("docs/store/assets/floun-store-screenshot-source.html"),
+    readRepoFile("docs/brand/floun-v3-promo.svg"),
+  ];
+  for (const text of pictureTexts) {
+    expect(text).not.toMatch(/scan(?: the current site)? locally/i);
+  }
+
+  const listing = readRepoFile("docs/store/CHROME_WEB_STORE_LISTING.md");
+  const privacyFields = readRepoFile("docs/store/CHROME_WEB_STORE_PRIVACY.md");
+  const privacyPolicy = readRepoFile("docs/store/PRIVACY_POLICY.md");
+  for (const text of [listing, privacyFields, privacyPolicy]) {
+    expect(text).toMatch(/hostname[^.]*SSL Labs|SSL Labs[^.]*hostname/);
+    expect(text).toMatch(/Scan current site/);
+  }
+  for (const text of [privacyFields, privacyPolicy]) {
+    expect(text).toMatch(/each time the user clicks/i);
+    expect(text).toMatch(/connect to (?:that|the scanned) site/);
+  }
+});

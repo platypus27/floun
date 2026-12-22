@@ -12,7 +12,7 @@ Token findings are redacted before being displayed in reports. Floun does not in
 
 ## Network Requests
 
-Floun sends the scanned hostname to SSL Labs to retrieve TLS and leaf-certificate signature metadata. These requests are limited to the explicit host permission in the extension manifest.
+Floun sends the scanned hostname to SSL Labs to retrieve TLS and leaf-certificate signature metadata. This happens each time the user clicks **Scan current site** on an HTTP or HTTPS tab, and at no other time. Only the hostname is sent: no path, query string, cookies, page content or token values. SSL Labs is a public third-party service and may connect to the scanned site from its own servers to test it; its own privacy terms apply to what it keeps. These requests are limited to the explicit host permission in the extension manifest.
 
 If the user supplies their own DeepSeek API key and explicitly consents in AI drafting, Floun sends redacted report findings to DeepSeek V4 Flash at `https://api.deepseek.com` when the user generates a report. Raw token evidence is omitted from those requests.
 

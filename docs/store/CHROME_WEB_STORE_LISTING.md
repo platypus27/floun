@@ -18,6 +18,8 @@ Floun is a lightweight Chrome extension for crypto-readiness and migration plann
 
 Floun 3 introduces a complete interface built with the Kryv Labs Teal design system and its soft glass look, including accessible scan controls, status cards, warnings, settings, and expandable evidence.
 
+The page checks (JavaScript patterns, session-token signals) run in your browser. The TLS and certificate checks do not: they need the public SSL Labs service, so the hostname of each scanned site is sent to SSL Labs at the moment of the scan.
+
 Floun focuses on practical inventory signals rather than broad vulnerability scanning. It highlights known weak or deprecated cryptography such as MD5, SHA-1, DES, 3DES, and RC4 as vulnerable findings, while treating classical or unclassified TLS and certificate algorithms as review items for migration planning.
 
 Core capabilities:
@@ -25,7 +27,7 @@ Core capabilities:
 - On-demand active-tab scanning.
 - JavaScript crypto-pattern detection.
 - Session-token heuristic checks with redacted evidence.
-- TLS and certificate metadata checks through explicit API host permissions.
+- TLS and certificate metadata checks through the public SSL Labs service. Each time you click Scan current site, Floun sends the site's hostname, and nothing else from the page, to SSL Labs, and SSL Labs tests that site from its own servers. Nothing is sent before you click.
 - Explainable findings with severity, confidence, rationale, limitations, recommendations, rule IDs, and references.
 - Redacted PDF report generation.
 - Complete popup interface built with the Kryv Labs Teal design system.
