@@ -621,12 +621,23 @@ function layoutFindingBlock(
   const titleLineHeight = smallLineHeight(findingTitleSize);
   const locationLineHeight = smallLineHeight(tableFontSize);
   const meta = severityMeta[finding.severity] || severityMeta.Info;
+  const severityLabel = finding.severity;
+  const pillTextWidth = fonts.bold.widthOfTextAtSize(severityLabel, pillTextSize);
+  const pillWidth = pillTextWidth + 12;
+  // A title that fits stays on one line. A longer one wraps to the content width, and the
+  // pill follows the last title line when it fits there, else it takes a line of its own.
+  const titleLines = fonts.bold.widthOfTextAtSize(finding.title, findingTitleSize) <= contentWidth
+    ? [finding.title]
+    : wrapLineToWidth(finding.title, fonts.bold, findingTitleSize, contentWidth);
+  const lastTitleWidth = fonts.bold.widthOfTextAtSize(titleLines[titleLines.length - 1], findingTitleSize);
+  const pillOnOwnLine = lastTitleWidth + 8 + pillWidth > contentWidth;
+  const titleRows = titleLines.length + (pillOnOwnLine ? 1 : 0);
   const locationLines = finding.location
     ? wrapLineToWidth(finding.location, fonts.regular, tableFontSize, contentWidth)
     : [];
   const firstRowsHeight = measureFieldGridHeight(fonts, finding.fields, 3);
   const keepHeight =
-    titleLineHeight +
+    titleLineHeight * titleRows +
     (locationLines.length ? locationLines.length * locationLineHeight + 4 : 0) +
     firstRowsHeight +
     8;
@@ -636,39 +647,40 @@ function layoutFindingBlock(
     state.cursorY = pageSize[1] - marginTop;
   }
 
-  const titleWidth = fonts.bold.widthOfTextAtSize(finding.title, findingTitleSize);
-  pushLine(state, {
-    x: marginX,
-    y: state.cursorY - findingTitleSize,
-    width: titleWidth,
-    size: findingTitleSize,
-    font: "bold",
-    color: "body",
-    kind: "findingTitle",
-    text: finding.title,
+  titleLines.forEach((line, lineIndex) => {
+    pushLine(state, {
+      x: marginX,
+      y: state.cursorY - findingTitleSize - lineIndex * titleLineHeight,
+      width: fonts.bold.widthOfTextAtSize(line, findingTitleSize),
+      size: findingTitleSize,
+      font: "bold",
+      color: "body",
+      kind: "findingTitle",
+      text: line,
+    });
   });
 
-  const severityLabel = finding.severity;
-  const pillWidth = fonts.bold.widthOfTextAtSize(severityLabel, pillTextSize) + 12;
-  const pillX = marginX + titleWidth + 8;
+  const pillRow = pillOnOwnLine ? titleLines.length : titleLines.length - 1;
+  const pillX = pillOnOwnLine ? marginX : marginX + lastTitleWidth + 8;
+  const pillBaseY = state.cursorY - findingTitleSize - pillRow * titleLineHeight;
   pushRect(state, {
     x: pillX,
-    y: state.cursorY - findingTitleSize - 2,
+    y: pillBaseY - 2,
     width: pillWidth,
     height: pillHeight,
     fill: meta.pillFill,
   });
   pushLine(state, {
     x: pillX + 6,
-    y: state.cursorY - findingTitleSize + 1.5,
-    width: fonts.bold.widthOfTextAtSize(severityLabel, pillTextSize),
+    y: pillBaseY + 1.5,
+    width: pillTextWidth,
     size: pillTextSize,
     font: "bold",
     color: "white",
     kind: "pill",
     text: severityLabel,
   });
-  state.cursorY -= titleLineHeight + 3;
+  state.cursorY -= titleLineHeight * titleRows + 3;
 
   locationLines.forEach(line => {
     pushLine(state, {
