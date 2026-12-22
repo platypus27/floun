@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
   <title id="title">Floun wordmark</title>
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="#e0f5f4"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#d4f0e1"/>
   <text
     x="256"
     y="307"
-    fill="#006a6c"
+    fill="#025c3f"
     font-family="Plus Jakarta Sans, Manrope, Arial, sans-serif"
     font-size="148"
     font-weight="800"
