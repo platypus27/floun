@@ -8,6 +8,7 @@ import {
   marginX,
   pageSize,
   tableCellPadding,
+  tableFontSize,
   wrapLineToWidth,
   type PdfFontSet,
   type SectionPlan,
@@ -393,3 +394,87 @@ describe("finding block severity pill", () => {
   });
 });
 
+
+describe("cipher suite names in the findings table", () => {
+  const registry = async () => (await import("../../testing/iana-tls-cipher-suite-names.json")).default;
+  const prefix = "TLS 1.0, TLS 1.1 and TLS 1.2 cipher needs migration review:";
+  const titleColumn = findingIndexColumns[0];
+  const innerWidth = titleColumn.width - tableCellPadding * 2;
+
+  test("the registry fixture holds the whole IANA list, including its longest names", async () => {
+    const { names } = await registry();
+
+    expect(names.length).toBeGreaterThan(300);
+    expect(names).toContain("TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256");
+    expect(names).toContain("TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC");
+  });
+
+  test("every IANA name breaks only after an underscore and stays inside its cell", async () => {
+    const fonts = await createFonts();
+    const { names } = await registry();
+    const broken: string[] = [];
+    const wide: string[] = [];
+
+    // The text before the name decides how much room is left on its line, so try every title shape.
+    const prefixes = [
+      prefix,
+      "TLS 1.2 cipher needs migration review:",
+      "TLS 1.2 offers cipher suite",
+      "TLS 1.0 and TLS 1.2 offer deprecated cipher suite",
+      "TLS 1.3 reports ML-KEM TLS suite name",
+    ];
+
+    for (const title of prefixes) {
+      for (const name of names) {
+        const lines = wrapLineToWidth(`${title} ${name}`, fonts.regular, tableFontSize, innerWidth);
+        const fragments = lines.join(" ").split(" ").slice(title.split(" ").length);
+
+        if (fragments.join("") !== name || fragments.slice(0, -1).some((fragment) => !fragment.endsWith("_"))) {
+          broken.push(`${title} ${name} -> ${fragments.join(" | ")}`);
+        }
+        if (lines.some((line) => fonts.regular.widthOfTextAtSize(line, tableFontSize) > innerWidth)) wide.push(name);
+      }
+    }
+
+    expect(broken).toEqual([]);
+    expect(wide).toEqual([]);
+  });
+
+  test("a name that fits on a line of its own moves down whole instead of splitting after the text before it", async () => {
+    const fonts = await createFonts();
+    const lines = wrapLineToWidth(
+      "TLS 1.2 cipher needs migration review: TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
+      fonts.regular,
+      tableFontSize,
+      innerWidth
+    );
+
+    expect(lines.some((line) => /\bTL?S?$/.test(line.replace("TLS 1.2", "")))).toBe(false);
+    expect(lines.join(" ")).toContain("review:");
+    expect(lines[lines.length - 1]).toMatch(/SHA384$/);
+  });
+
+  test("a table row with the longest name keeps all of its text inside the title column", async () => {
+    const fonts = await createFonts();
+    const name = "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256";
+    const layout = layoutReport(fonts, [{
+      heading: "3. Readiness Analysis",
+      type: "analysis",
+      intro: "",
+      counts: { vulnerable: 0, review: 1, safe: 0, informational: 0 },
+      findings: [{
+        title: `${prefix} ${name}`,
+        severity: "Review",
+        location: "SSL Header",
+        confidence: "Medium",
+        fields: [],
+      }],
+    }]);
+    const titleLines = layout.lines.filter((line) => line.kind === "tableCell" && line.x < marginX + titleColumn.width && line.text !== "Review");
+
+    expect(titleLines.length).toBeGreaterThan(1);
+    titleLines.forEach((line) => {
+      expect(line.x + line.width).toBeLessThanOrEqual(marginX + titleColumn.width - tableCellPadding + 0.01);
+    });
+  });
+});

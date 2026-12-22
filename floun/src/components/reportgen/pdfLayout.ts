@@ -144,7 +144,7 @@ const severityMeta: Record<string, { color: LineColor; pillFill: RectFill }> = {
   Info: { color: "severityInfo", pillFill: "pillInfo" },
 };
 
-const tableFontSize = 9.5;
+export const tableFontSize = 9.5;
 const tableLineHeight = 12.5;
 export const tableCellPadding = 4;
 const smallLineFactor = 1.35;
@@ -155,6 +155,8 @@ const findingGridIndent = 12;
 const pillHeight = 12;
 const pillTextSize = 8;
 const blockRuleGap = 6;
+
+const snakeIdentifier = /^[A-Za-z0-9]+(?:_[A-Za-z0-9]+){2,}$/;
 
 const preferredBreakCharacters = new Set(["/", "-", ".", "?", "&", "=", "_", "+", ":", "#", "%", "~"]);
 
@@ -302,6 +304,30 @@ export function wrapLineToWidth(
 
       pushCurrentLine();
       currentLine = word;
+      continue;
+    }
+
+    if (snakeIdentifier.test(word)) {
+      // A cipher suite name such as TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256 breaks only after an underscore,
+      // so no token is ever split in the middle and a short word never trails the text before it.
+      let line = currentLine;
+      let joiner = currentLine ? " " : "";
+
+      for (const piece of word.split(/(?<=_)/)) {
+        if (font.widthOfTextAtSize(line + joiner + piece, fontSize) <= maxWidth) {
+          line += joiner + piece;
+        } else {
+          if (line) lines.push(line);
+          const chunks = font.widthOfTextAtSize(piece, fontSize) <= maxWidth
+            ? [piece]
+            : breakLongWord(piece, font, fontSize, maxWidth);
+          lines.push(...chunks.slice(0, -1));
+          line = chunks[chunks.length - 1];
+        }
+        joiner = "";
+      }
+
+      currentLine = line;
       continue;
     }
 
