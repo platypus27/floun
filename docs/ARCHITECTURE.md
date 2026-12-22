@@ -21,6 +21,7 @@ Popup action
 
 - `floun/src/App.tsx` owns user-visible scan, results, report, and AI-drafting flows.
 - `floun/src/App.css` applies the 400 px Teal-based extension layout and reduced-motion behavior.
+- Floun holds no colours of its own. Styles use `var(--teal-...)` tokens or a `color-mix` of tokens, and Floun-owned surface paint lives in one block at the end of `App.css`. The PDF report reads Teal's light token values from `@kryv/teal/tokens.json`, and the icons, brand SVGs and store artwork, which cannot use CSS variables, carry Teal values pinned by tests. `rawColors.test.ts` fails when a new raw colour appears outside its short allow list.
 - The popup does not scan automatically and does not receive a raw saved API key during status-only loading.
 
 ### Scan protocol
