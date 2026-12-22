@@ -96,6 +96,11 @@ const FindingDetail: React.FC<{ finding: AnalysisFinding }> = ({ finding }) => (
   </div>
 );
 
+// A long identifier such as TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 may wrap, but only after an underscore.
+const breakAfterUnderscores = (text: string): React.ReactNode[] => (
+  text.split(/(?<=_)/).flatMap((piece, index) => (index === 0 ? [piece] : [<wbr key={index} />, piece]))
+);
+
 const FindingRows: React.FC<{ findings: AnalysisFinding[] }> = ({ findings }) => (
   <Accordion
     className="finding-list"
@@ -104,7 +109,7 @@ const FindingRows: React.FC<{ findings: AnalysisFinding[] }> = ({ findings }) =>
       title: (
         <span className="finding-summary">
           <Badge variant={severityVariant(finding.severity)}>{finding.severity}</Badge>
-          <span className="finding-title">{finding.title}</span>
+          <span className="finding-title">{breakAfterUnderscores(finding.title)}</span>
           {(finding.confidence || finding.location) && (
             <span className="finding-meta">
               {[finding.confidence, finding.location].filter(Boolean).join(' · ')}

@@ -335,3 +335,34 @@ test('a scan with warnings is not called complete', async () => {
   expect(screen.getByText('Scan partial')).toBeInTheDocument();
   expect(screen.queryByText('Scan complete')).not.toBeInTheDocument();
 });
+
+test('a long cipher suite name can only break after an underscore in the finding list', async () => {
+  vi.mocked(scanActiveTab).mockResolvedValue({
+    jsScripts: [],
+    tokens: [],
+    headers: {},
+    TLS: {
+      provider: 'ssl-labs',
+      endpoints: [{
+        protocolVersions: ['1.2'],
+        cipherSuites: [{ name: 'TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256', protocols: ['TLS 1.2'] }],
+      }],
+    },
+    certificates: null,
+    scanMeta: {
+      page: { status: 'complete' },
+      tls: { status: 'complete' },
+      certificates: { status: 'complete' },
+      warnings: [],
+    },
+  });
+
+  const { container } = render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /scan current site/i }));
+  fireEvent.click(await screen.findByRole('button', { name: /^tls\s*2$/i }));
+
+  const title = await screen.findByText(/TLS 1.2 cipher needs migration review/);
+  expect(title.textContent).toBe('TLS 1.2 cipher needs migration review: TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256');
+  expect(title.innerHTML).toContain('TLS_<wbr>ECDHE_<wbr>ECDSA_<wbr>WITH_<wbr>CHACHA20_<wbr>POLY1305_<wbr>SHA256');
+  expect(container.querySelector('.finding-title')).toBe(title);
+});
