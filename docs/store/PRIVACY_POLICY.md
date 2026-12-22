@@ -1,6 +1,6 @@
 # Floun Privacy Policy
 
-Effective date: July 20, 2026
+Effective date: December 22, 2026
 
 Floun is a lightweight Chrome extension for crypto-readiness and migration signal scanning. It runs on demand when the user clicks **Scan current site**.
 
@@ -21,6 +21,8 @@ The Chrome Web Store package contains no API key. Without both a user-owned key 
 ## Storage and Retention
 
 Floun keeps scan results in the extension popup flow while the user is using it. Generated PDF reports are saved only when the user chooses to create them. A user-owned DeepSeek API key and consent choice are stored in device-local extension storage. They persist across popup closes, browser restarts, and extension updates until the user removes them in AI drafting or the extension is uninstalled. The key is not stored in Chrome Sync.
+
+Floun also keeps one display setting in the popup's own local storage on this device: whether the popup can use its blurred glass look. It is the single word `on` or `off`, worked out locally from whether the browser reports hardware graphics acceleration. It contains no personal data, is not sent anywhere, and is removed when Floun is uninstalled.
 
 Floun does not sell user data, use it for advertising, or share raw token values with third parties.
 

@@ -42,6 +42,16 @@ test("the v3 store contract matches the Teal UI and shipped BYOK behavior", () =
   expect(releaseChecklist).toContain("docs/release/3.0.0/QA_EVIDENCE.md");
   expect(listing).toMatch(/Teal design system/i);
   expect(storeReadinessScript).toContain("must not contain an alpha channel");
+
+  const screenshots = [
+    "floun-store-screenshot-1280x800.png",
+    "floun-store-screenshot-results-1280x800.png",
+    "floun-store-screenshot-report-1280x800.png",
+  ];
+  for (const screenshot of screenshots) {
+    expect(listing).toContain(`docs/store/assets/${screenshot}`);
+    expect(storeReadinessScript).toContain(screenshot);
+  }
 });
 
 export {};

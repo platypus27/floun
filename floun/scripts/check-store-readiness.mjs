@@ -19,6 +19,8 @@ const requiredDocs = [
 const assets = [
   { label: "extension icon", path: join(projectRoot, "public", "icons", "icon_128.png"), width: 128, height: 128 },
   { label: "store screenshot", path: join(storeAssetsRoot, "floun-store-screenshot-1280x800.png"), width: 1280, height: 800, opaque: true },
+  { label: "store screenshot with results", path: join(storeAssetsRoot, "floun-store-screenshot-results-1280x800.png"), width: 1280, height: 800, opaque: true },
+  { label: "store screenshot with the PDF report", path: join(storeAssetsRoot, "floun-store-screenshot-report-1280x800.png"), width: 1280, height: 800, opaque: true },
   { label: "small promotional image", path: join(storeAssetsRoot, "floun-small-promo-440x280.png"), width: 440, height: 280, opaque: true },
 ];
 

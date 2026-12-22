@@ -24,6 +24,8 @@ Floun sends the scanned hostname to SSL Labs for TLS and certificate metadata. I
 
 The user-owned DeepSeek API key is stored in device-local extension storage and can be replaced or removed from AI drafting. It persists across popup closes, browser restarts, and extension updates, but is cleared when Floun is uninstalled. Without both a key and consent, Floun uses local fallback report text and makes no DeepSeek request.
 
+Floun also keeps one display setting, `on` or `off`, in the popup's own local storage: whether the popup can use its blurred glass look, worked out locally from whether the browser reports hardware graphics acceleration. It holds no personal data, is not sent anywhere, and is removed when Floun is uninstalled. It does not use the `storage` permission.
+
 ## Remote Code Declaration
 
 Select: No, Floun does not execute remotely hosted code.
