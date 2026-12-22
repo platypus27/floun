@@ -2,6 +2,8 @@
 
 Status: release candidate verified locally on Linux on 2026-07-20; artifact evidence and the local fixture Chrome QA were re-verified on 2026-11-22 after the round-2 and round-3 PDF report layout changes. The candidate is ready for Chrome Web Store submission, but has not been tagged, uploaded, or published.
 
+The 2026-12-22 Teal 1.5.0 colour refresh re-verified the artifact and publication gate locally on Linux with Node 22 after the Teal move from 1.3.1 to 1.5.0, the Teal-sourced PDF, icon and store artwork colours, and the raw-colour guard. The browser QA rows below retain their original run evidence.
+
 The 2026-12-09 dependency refresh verified the artifact and publication gate locally on Linux with Node 22. The browser QA rows below retain their original run evidence.
 
 ## Artifact Evidence
@@ -9,20 +11,20 @@ The 2026-12-09 dependency refresh verified the artifact and publication gate loc
 - Package path: `floun/release/floun-3.0.0.zip`
 - Alias package path: `floun/release/floun-3.0.zip`
 - Extension version: `3.0.0`
-- SHA-256: `3c9f26559dc8bacf5fc41d6f946bc664b8c79b28fc902ecac5f6d23c1fd8c326`
-- Alias SHA-256: `3c9f26559dc8bacf5fc41d6f946bc664b8c79b28fc902ecac5f6d23c1fd8c326`
-- Size bytes: `381138`
-- Two independent deterministic packaging runs produced matching SHA-256: `3c9f26559dc8bacf5fc41d6f946bc664b8c79b28fc902ecac5f6d23c1fd8c326`
+- SHA-256: `16bbd95ca03ea2ad7a44504d8b9808fe86a237a70205d2344fbaa40673a9358a`
+- Alias SHA-256: `16bbd95ca03ea2ad7a44504d8b9808fe86a237a70205d2344fbaa40673a9358a`
+- Size bytes: `370530`
+- Two independent deterministic packaging runs produced matching SHA-256: `16bbd95ca03ea2ad7a44504d8b9808fe86a237a70205d2344fbaa40673a9358a`
 
 Required archive entries:
 
 - `LICENSE.txt`
 - `NOTICE.txt`
 - `THIRD_PARTY_NOTICES.txt`
-- `assets/ai-handler-utnQIs9L.js`
-- `assets/index-BEkpDV6w.js`
-- `assets/index-BcNCCflx.css`
-- `assets/pdfService-CBpH3CKD.js`
+- `assets/ai-handler-_QGVyz7N.js`
+- `assets/index-C7GEs7h5.js`
+- `assets/index-CfAVUYTH.css`
+- `assets/pdfService-ube3t4qD.js`
 - `assets/reportDraftingSettings-CXA6zaou.js`
 - `background.js`
 - `icons/favicon.ico`
@@ -40,8 +42,8 @@ The artifact gate verifies the Apache-2.0 license, Kryv Labs notice, generated p
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Teal dependency install | Pass | Installed published `@kryv/teal@1.3.1` in the dependency refresh. The production and full dependency audits reported zero vulnerabilities. |
-| `npm run release:check` | Pass | 36 test files and 162 tests passed; lint, production build, production dependency audit, typecheck, and worker syntax check passed. |
+| Teal dependency install | Pass | Installed published `@kryv/teal@1.5.0` in the Teal colour refresh (1.3.1 before). The production and full dependency audits reported zero vulnerabilities. |
+| `npm run release:check` | Pass | 39 test files and 184 tests passed; lint, production build, production dependency audit, typecheck, and worker syntax check passed. |
 | `npm run release:artifact` | Pass | Canonical and alias archives matched the recorded version, entries, size, and SHA-256. |
 | `npm run release:determinism` | Pass | Two clean package runs were byte-identical. |
 | `npm run store:check` | Pass | Required store documents and 128x128, 1280x800, and 440x280 PNG assets passed. |
