@@ -2,6 +2,8 @@
 
 Status: release candidate verified locally on Linux on 2026-07-20; artifact evidence and the local fixture Chrome QA were re-verified on 2026-11-22 after the round-2 and round-3 PDF report layout changes. The candidate is ready for Chrome Web Store submission, but has not been tagged, uploaded, or published.
 
+The 2026-12-22 report truth round fixed what the PDF report and the popup say. Each SSL Labs suite list keeps its own protocol id and every suite shows all protocols it is offered under (the old label named TLS 1.3 for TLS 1.2 ECDHE suites), a hybrid post-quantum group is reported only from the named groups SSL Labs lists, TLS 1.3 suites, deprecated suites and classical key exchange suites each have their own rule text, a partial scan is no longer called complete and the report says which parts did not run, cipher suite names wrap only after an underscore in the report tables and the popup, a short SSL Labs network failure is retried twice and the message now says the TLS check could not be reached, and the PDF cover page is balanced on the sheet. The package changed with the code: new SHA-256 below, taken from two deterministic packaging runs. The store pictures were retaken from the production build in a real browser on a real GPU. The before and after pages of the PDF report are in `docs/release/3.0.0/report-truth/`.
+
 The 2026-12-22 software rendering fix: without a GPU and at a pixel ratio above 1, Chromium (151.0.7922.34) let a sharp ghost of the Scan button and the settings gear through the dialog blur (largest L* step of the difference along their edges 3.9 to 5.7, limit 2). On a real GPU (NVIDIA RTX 3070 through ANGLE) and with SwiftShader as the GPU process the step is at most 0.8 at pixel ratios 1, 1.5 and 2, in light and dark. Floun now sets `data-teal-glass="off"` on the root element before the first render when WebGL is missing, reports a software renderer or throws (`src/glassSupport.ts`, with tests for GPU, no GPU and an error); with that, software rendering measures 0.35 or less. The answer is remembered in the popup's own `localStorage`, so later opens cost 0.006 ms before the first paint and probe again after it; the first open probes once (median 14 ms without GPU, 28 ms with). The check needs no inline script and no permission.
 
 The 2026-12-22 Teal 1.6.0 soft glass refresh moved Floun from Teal 1.5.0 to 1.6.0 and then 1.6.1 (which replaced the brand bar and dialog transform overrides), replaced Floun-owned blur, radii and surface paint with Teal glass, depth and radius tokens, and extended the raw-colour guard to raw `backdrop-filter` and `box-shadow`; the PDF report pages were pixel identical before and after, and the artifact and publication gate were re-run locally on Linux with Node 22. The popup was captured before and after in light and dark at the real popup size and in a full tab, and the scripted real-extension flows passed; the manual browser QA rows below were not re-run and retain their original run evidence.
@@ -15,21 +17,21 @@ The 2026-12-09 dependency refresh verified the artifact and publication gate loc
 - Package path: `floun/release/floun-3.0.0.zip`
 - Alias package path: `floun/release/floun-3.0.zip`
 - Extension version: `3.0.0`
-- SHA-256: `a03a543bddd7fd9e994ee3f50bdde2d7182439763f54acf26808b60c40b536c7`
-- Alias SHA-256: `a03a543bddd7fd9e994ee3f50bdde2d7182439763f54acf26808b60c40b536c7`
-- Size bytes: `372672`
-- Two independent deterministic packaging runs produced matching SHA-256: `a03a543bddd7fd9e994ee3f50bdde2d7182439763f54acf26808b60c40b536c7`
+- SHA-256: `86289ecedebb829a96c82e5337a38ff509f473d7f0ded9656302d80db714d59b`
+- Alias SHA-256: `86289ecedebb829a96c82e5337a38ff509f473d7f0ded9656302d80db714d59b`
+- Size bytes: `376287`
+- Two independent deterministic packaging runs produced matching SHA-256: `86289ecedebb829a96c82e5337a38ff509f473d7f0ded9656302d80db714d59b`
 
 Required archive entries:
 
 - `LICENSE.txt`
 - `NOTICE.txt`
 - `THIRD_PARTY_NOTICES.txt`
-- `assets/ai-handler-pNSFJo37.js`
-- `assets/index-CQD4L8YE.js`
-- `assets/index-CKTGjO-i.css`
-- `assets/pdfService-Cjcf2yOd.js`
-- `assets/reportDraftingSettings-CXA6zaou.js`
+- `assets/ai-handler-CLVm72N4.js`
+- `assets/index-CHesM1H7.js`
+- `assets/index-RRnSUPOU.css`
+- `assets/pdfService-mKIl5v9V.js`
+- `assets/reportDraftingSettings-BYEoowat.js`
 - `background.js`
 - `icons/favicon.ico`
 - `icons/floun.png`

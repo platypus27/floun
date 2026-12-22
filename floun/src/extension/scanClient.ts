@@ -53,8 +53,14 @@ function queryActiveTab(): Promise<chrome.tabs.Tab> {
 
       const activeTab = tabs[0];
 
-      if (activeTab?.id === undefined || !activeTab.url) {
+      if (activeTab?.id === undefined) {
         reject(new Error("No active tab found."));
+        return;
+      }
+
+      // Chrome withholds the URL of chrome:// pages and other pages an extension may not read.
+      if (!activeTab.url) {
+        reject(new Error("Floun can scan HTTP and HTTPS tabs only."));
         return;
       }
 

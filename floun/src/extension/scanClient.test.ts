@@ -129,3 +129,23 @@ test("rejects background runtime errors with the Chrome error message", async ()
 
   await expect(scanActiveTab()).rejects.toThrow("Background worker is unavailable.");
 });
+
+const stubActiveTabs = (tabs: Array<{ id?: number; url?: string }>) => {
+  vi.stubGlobal("chrome", {
+    tabs: { query: vi.fn((_query, callback) => callback(tabs)) },
+    runtime: { lastError: undefined, sendMessage: vi.fn() },
+  });
+};
+
+test("says a restricted page cannot be scanned when Chrome hides the URL of the active tab", async () => {
+  // Chrome gives no URL for chrome:// pages and other pages the extension may not read.
+  stubActiveTabs([{ id: 12 }]);
+
+  await expect(scanActiveTab()).rejects.toThrow("Floun can scan HTTP and HTTPS tabs only.");
+});
+
+test("still says there is no active tab when there is none", async () => {
+  stubActiveTabs([]);
+
+  await expect(scanActiveTab()).rejects.toThrow("No active tab found.");
+});
