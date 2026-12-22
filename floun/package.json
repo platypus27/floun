@@ -39,6 +39,7 @@
     "release:artifact": "node ./scripts/check-release-artifact.mjs",
     "release:determinism": "node ./scripts/check-package-determinism.mjs",
     "store:check": "node ./scripts/check-store-readiness.mjs",
+    "store:render": "node ./scripts/render-store-assets.mjs",
     "qa:extension:load": "node ./scripts/check-extension-load.mjs",
     "qa:chrome:flows": "node ./scripts/check-chrome-qa-flows.mjs",
     "release:publish:check": "npm run release:ready && node ./scripts/check-publish-readiness.mjs",

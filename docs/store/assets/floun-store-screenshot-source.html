@@ -1,57 +1,116 @@
 <!doctype html>
+<!--
+  Source for the 1280x800 Chrome Web Store screenshots.
+  Pick the scene with a query string: ?scene=scan (default), ?scene=results, ?scene=report.
+  Surfaces use the Teal 1.6.1 light tokens, declared below with Teal's own names
+  and values. Static translucent fills stand in for backdrop blur so the render
+  does not depend on a GPU. Typeface: Noto Sans, the same one the popup renders in.
+  Render with: npm run store:render (from floun/).
+-->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Floun Chrome Web Store artwork</title>
     <style>
+      :root {
+        /* Teal 1.6.1 light theme values. A static file cannot load the Teal stylesheet. */
+        --teal-color-background: #edf4f5;
+        --teal-color-on-background: #131e20;
+        --teal-color-on-surface-variant: #4c595d;
+        --teal-color-primary: #025c3f;
+        --teal-glass-tint: color-mix(in srgb, #c4ced1 16%, #fff);
+        --teal-glass-edge: #ffffffb3;
+        --teal-radius-xl: 1.375rem;
+        --teal-shadow-card: 0 1px 2px color-mix(in srgb, #131e20 6%, transparent), 0 10px 26px -10px color-mix(in srgb, #131e20 16%, transparent);
+        --teal-shadow-overlay: 0 0 0 1px color-mix(in srgb, #131e20 6%, transparent), 0 4px 12px color-mix(in srgb, #131e20 6%, transparent), 0 18px 40px -14px color-mix(in srgb, #131e20 30%, transparent);
+      }
       * { box-sizing: border-box; }
       html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
       body {
-        background: linear-gradient(135deg, #edf4f5 0%, #f9fcfd 100%);
-        color: #131e20;
-        font-family: "Noto Sans", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        background:
+          radial-gradient(circle at 10% -10%, rgb(2 92 63 / 0.14), transparent 36%),
+          radial-gradient(circle at 100% 16%, rgb(34 88 122 / 0.12), transparent 30%),
+          var(--teal-color-background);
+        color: var(--teal-color-on-background);
+        font-family: "Noto Sans", Arial, sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
       }
       main {
-        display: grid;
-        grid-template-columns: 1fr 432px;
-        gap: 96px;
+        display: flex;
+        align-items: center;
         height: 100%;
-        padding: 84px 96px 84px 72px;
+        padding: 0 96px;
       }
+      .layout { display: flex; align-items: stretch; justify-content: space-between; width: 100%; }
       .copy { display: flex; flex-direction: column; justify-content: space-between; }
-      .wordmark { margin: 0; color: #025c3f; font-size: 88px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
-      h1 { margin: 0; color: #131e20; font-size: 48px; line-height: 1.25; letter-spacing: -0.5px; }
-      h1 span { display: block; color: #025c3f; }
-      ul { margin: 0; padding: 0; list-style: none; color: #4c595d; font-size: 24px; line-height: 1.9; }
-      .footer { color: #025c3f; font-size: 20px; font-weight: 700; }
-      .product-frame {
-        align-self: center;
-        width: 432px;
-        height: 632px;
-        padding: 16px;
-        border: 1px solid rgb(2 92 63 / 0.22);
-        border-radius: 8px;
-        background: #ffffff;
-        box-shadow: 0 30px 70px rgb(26 35 38 / 0.18), 0 8px 22px rgb(26 35 38 / 0.12);
+      .wordmark { margin: 0; color: var(--teal-color-primary); font-size: 88px; font-weight: 800; letter-spacing: -3px; line-height: 1; }
+      h1 { margin: 0; font-size: 48px; line-height: 1.25; letter-spacing: -0.5px; white-space: nowrap; }
+      h1 span { display: block; color: var(--teal-color-primary); }
+      ul { margin: 0; padding: 0; list-style: none; color: var(--teal-color-on-surface-variant); font-size: 24px; line-height: 1.9; white-space: nowrap; }
+      .footer { color: var(--teal-color-primary); font-size: 20px; font-weight: 700; }
+      .frame {
+        flex: none;
+        padding: 12px;
+        border: 1px solid var(--teal-glass-edge);
+        border-radius: var(--teal-radius-xl);
+        background: color-mix(in srgb, var(--teal-glass-tint) 62%, transparent);
+        box-shadow: var(--teal-shadow-overlay);
       }
-      .product-frame img { display: block; width: 400px; height: 600px; }
+      .frame img { display: block; border-radius: calc(var(--teal-radius-xl) - 12px); }
+      .frame.popup img { width: 400px; height: 600px; }
+      .frame.page img { width: 450px; height: 600px; border-radius: 6px; box-shadow: var(--teal-shadow-card); }
+      .scene { display: none; width: 100%; }
+      html[data-scene="scan"] .scene[data-scene="scan"],
+      html[data-scene="results"] .scene[data-scene="results"],
+      html[data-scene="report"] .scene[data-scene="report"] { display: flex; align-items: stretch; justify-content: space-between; }
     </style>
+    <script>
+      const scene = new URLSearchParams(location.search).get("scene");
+      document.documentElement.dataset.scene = ["results", "report"].includes(scene) ? scene : "scan";
+    </script>
   </head>
   <body>
     <main>
-      <section class="copy">
-        <p class="wordmark">floun</p>
-        <h1>Crypto readiness,<span>clearly mapped.</span></h1>
-        <ul>
-          <li>Scan the current site locally.</li>
-          <li>Understand migration signals.</li>
-          <li>Export a redacted report.</li>
-        </ul>
-        <div class="footer">v3 &middot; Built with Teal</div>
+      <section class="scene" data-scene="scan">
+        <div class="copy">
+          <p class="wordmark">floun</p>
+          <h1>Crypto readiness,<span>clearly mapped.</span></h1>
+          <ul>
+            <li>Scan the current site locally.</li>
+            <li>Understand migration signals.</li>
+            <li>Export a redacted report.</li>
+          </ul>
+          <div class="footer">v3 &middot; Built with Teal</div>
+        </div>
+        <div class="frame popup" role="img" aria-label="Floun after a finished scan"><img src="./floun-popup-cloudflare.png" alt="Floun after a finished scan" /></div>
       </section>
-      <section class="product-frame" aria-label="Floun scanning a site">
-        <img src="./floun-popup-cloudflare.png" alt="Floun scan results" />
+      <section class="scene" data-scene="results">
+        <div class="copy">
+          <p class="wordmark">floun</p>
+          <h1>Every signal,<span>clearly explained.</span></h1>
+          <ul>
+            <li>JavaScript, tokens, TLS, certificates.</li>
+            <li>Severity and confidence per finding.</li>
+            <li>Rationale and recommendations.</li>
+          </ul>
+          <div class="footer">v3 &middot; Built with Teal</div>
+        </div>
+        <div class="frame popup" role="img" aria-label="Floun results with the Certificates section open"><img src="./floun-popup-results.png" alt="Floun results with the Certificates section open" /></div>
+      </section>
+      <section class="scene" data-scene="report">
+        <div class="copy">
+          <p class="wordmark">floun</p>
+          <h1>Share the report,<span>not the secrets.</span></h1>
+          <ul>
+            <li>Summary, findings, appendices.</li>
+            <li>Rationale and recommendations.</li>
+            <li>Raw token values left out.</li>
+          </ul>
+          <div class="footer">v3 &middot; Built with Teal</div>
+        </div>
+        <div class="frame page" role="img" aria-label="A page of the Floun PDF report"><img src="./floun-report-page.png" alt="A page of the Floun PDF report" /></div>
       </section>
     </main>
   </body>
