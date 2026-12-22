@@ -17,11 +17,18 @@ import {
 } from "./reportgen/reportDocument";
 import type { ReportDraftingSettings } from "./reportgen/reportDraftingSettings";
 
+const scanNoticeText = (scanWarnings: string[]): string => (
+  `This scan was partial and the results cover only the parts that ran. ${scanWarnings.join(" ")}`
+);
+
 async function buildReportSections(
   groups: FindingGroups,
-  settings: ReportDraftingSettings
+  settings: ReportDraftingSettings,
+  scanWarnings: string[]
 ): Promise<ReportSections> {
-  const findingsText = buildPromptFindingsText(groups);
+  const findingsText = buildPromptFindingsText(groups) + (
+    scanWarnings.length > 0 ? `\n\nThe scan was partial. ${scanWarnings.join(" ")}` : ""
+  );
   const allFindings = flattenFindingGroups(groups);
   const vulnerableCount = countVulnerableFindings(allFindings);
   const reviewCount = countFindingsBySeverity(allFindings, "Review");
@@ -70,11 +77,16 @@ async function buildReportSections(
 
 export async function createReport(
   moduleResults: AnalysisModuleResult[],
-  settings: ReportDraftingSettings = { apiKey: "", consented: false }
+  settings: ReportDraftingSettings = { apiKey: "", consented: false },
+  scanWarnings: string[] = []
 ) {
   const groups = buildFindingGroups(moduleResults);
   const groupLabels = buildFindingGroupLabels(moduleResults);
-  const sections = await buildReportSections(groups, settings);
+  const drafted = await buildReportSections(groups, settings, scanWarnings);
+  // Drafted text cannot be trusted to mention what did not run, so the notice is always added here.
+  const sections = scanWarnings.length > 0
+    ? { ...drafted, executiveSummary: `${drafted.executiveSummary} ${scanNoticeText(scanWarnings)}` }
+    : drafted;
   const { generatePDFReport } = await import("./reportgen/pdfService");
 
   await generatePDFReport({

@@ -117,8 +117,8 @@ export const analyzeCryptoInJavascript = (scripts: unknown): AnalysisFinding[] =
     : [{
       source: 'JavaScript',
       severity: 'Info',
-      title: 'No cryptographic methods found',
+      title: 'No known cryptographic patterns found',
       location: 'JavaScript',
-      details: 'No configured cryptographic patterns matched the scanned scripts.',
+      details: 'None of the cryptographic patterns Floun knows matched the scanned scripts. Obfuscated or bundled code, other libraries, and scripts beyond the scan limits are not covered.',
     }];
 };

@@ -97,16 +97,19 @@ export const HeaderSecurityCheck = (tlsData: TlsScanData | null): AnalysisFindin
     const rule = classifyTlsCipher(cipher);
     const protocols = [...protocolSet].sort((first, second) => protocolRank(first) - protocolRank(second));
     const protocolLabel = protocols.length > 0 ? joinList(protocols) : "TLS";
-    const safe = rule.severity === "Safe";
+    const verb = protocols.length > 1 ? "offer" : "offers";
+    const title = ({
+      Safe: `${protocolLabel} reports ${rule.name} ${cipher}`,
+      Info: `${protocolLabel} ${verb} cipher suite ${cipher}`,
+      Vulnerable: `${protocolLabel} ${verb} deprecated cipher suite ${cipher}`,
+    } as Record<string, string | undefined>)[rule.severity] ?? `${protocolLabel} cipher needs migration review: ${cipher}`;
 
-    (safe ? safeFindings : reviewFindings).push({
+    (rule.severity === "Safe" ? safeFindings : reviewFindings).push({
       ruleId: rule.id,
       source: "SSL Header",
       severity: rule.severity,
       confidence: rule.confidence,
-      title: safe
-        ? `${protocolLabel} reports ${rule.name} ${cipher}`
-        : `${protocolLabel} cipher needs migration review: ${cipher}`,
+      title,
       location: "SSL Header",
       details: protocols.length > 0
         ? `Offered under ${joinList(protocols)}.`

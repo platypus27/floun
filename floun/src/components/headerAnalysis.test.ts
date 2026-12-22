@@ -12,7 +12,7 @@ test("classifies post-quantum TLS cipher suites as safe", () => {
     provider: "ssl-labs",
     endpoints: [{
       protocolVersions: ["1.3"],
-      cipherSuites: [{ name: "TLS_KYBER768", protocols: ["TLS 1.3"] }],
+      cipherSuites: [{ name: "TLS_MLKEM768", protocols: ["TLS 1.3"] }],
     }],
   });
 
@@ -23,7 +23,7 @@ test("classifies post-quantum TLS cipher suites as safe", () => {
     standardStatus: "standardized",
   });
   expect(findings[0].rationale).toContain("ML-KEM");
-  expect(findings[0].limitations).toContain("TLS naming");
+  expect(findings[0].limitations).toContain("named group");
   expect(findings[0].references?.length).toBeGreaterThan(0);
 });
 
@@ -32,7 +32,7 @@ test("classifies unlisted TLS cipher suites as review migration signals", () => 
     provider: "ssl-labs",
     endpoints: [{
       protocolVersions: ["1.3"],
-      cipherSuites: [{ name: "TLS_AES_128_GCM_SHA256", protocols: ["TLS 1.3"] }],
+      cipherSuites: [{ name: "TLS_SOMETHING_NEW", protocols: ["TLS 1.3"] }],
     }],
   });
 
@@ -58,14 +58,14 @@ describe("the protocol shown for a cipher suite", () => {
         protocolVersions: ["1.2", "1.3"],
         cipherSuites: [
           suite("TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384", "TLS 1.2"),
-          suite("TLS_AES_128_GCM_SHA256", "TLS 1.3"),
+          suite("TLS_RSA_WITH_AES_128_GCM_SHA256", "TLS 1.3"),
         ],
       }],
     });
 
     expect(titles(suiteFindings(findings))).toEqual([
       "TLS 1.2 cipher needs migration review: TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384",
-      "TLS 1.3 cipher needs migration review: TLS_AES_128_GCM_SHA256",
+      "TLS 1.3 cipher needs migration review: TLS_RSA_WITH_AES_128_GCM_SHA256",
     ]);
     expect(findings[0].details).toBe("Offered under TLS 1.2.");
   });
@@ -86,10 +86,10 @@ describe("the protocol shown for a cipher suite", () => {
   test("says nothing about the protocol when the scan data does not carry it", () => {
     const [finding] = HeaderSecurityCheck({
       provider: "ssl-labs",
-      endpoints: [{ protocolVersions: ["1.3"], cipherSuites: [suite("TLS_AES_128_GCM_SHA256")] }],
+      endpoints: [{ protocolVersions: ["1.3"], cipherSuites: [suite("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256")] }],
     });
 
-    expect(finding.title).toBe("TLS cipher needs migration review: TLS_AES_128_GCM_SHA256");
+    expect(finding.title).toBe("TLS cipher needs migration review: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256");
     expect(finding.details).toBe("SSL Labs did not report the protocol for this suite.");
   });
 

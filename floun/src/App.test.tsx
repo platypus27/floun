@@ -133,7 +133,7 @@ test('a user can explicitly configure and consent to DeepSeek report drafting', 
     expect(createReport).toHaveBeenCalledWith(expect.any(Array), {
       apiKey: 'sk-user-owned-key',
       consented: true,
-    });
+    }, []);
   });
 });
 
@@ -311,4 +311,27 @@ describe('settings messages', () => {
     expect(alert).toHaveAttribute('data-kind', 'danger');
     expect(alert).toHaveAttribute('role', 'alert');
   });
+});
+
+test('a scan with warnings is not called complete', async () => {
+  vi.mocked(scanActiveTab).mockResolvedValue({
+    jsScripts: [],
+    tokens: [],
+    headers: {},
+    TLS: null,
+    certificates: null,
+    scanMeta: {
+      page: { status: 'complete' },
+      tls: { status: 'unavailable', message: 'The TLS check could not be reached.' },
+      certificates: { status: 'unavailable', message: 'The TLS check could not be reached.' },
+      warnings: ['TLS scan unavailable: The TLS check could not be reached.'],
+    },
+  });
+
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /scan current site/i }));
+
+  await screen.findByText('Partial scan');
+  expect(screen.getByText('Scan partial')).toBeInTheDocument();
+  expect(screen.queryByText('Scan complete')).not.toBeInTheDocument();
 });

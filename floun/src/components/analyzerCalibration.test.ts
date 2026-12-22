@@ -69,7 +69,7 @@ test("calibrates normalized TLS facts into readiness and review findings", () =>
     endpoints: [
       {
         protocolVersions: ["1.3"],
-        cipherSuites: [{ name: "TLS_KYBER768", protocols: ["TLS 1.3"] }, { name: "TLS_AES_128_GCM_SHA256", protocols: ["TLS 1.3"] }],
+        cipherSuites: [{ name: "TLS_MLKEM768", protocols: ["TLS 1.3"] }, { name: "TLS_SOMETHING_NEW", protocols: ["TLS 1.3"] }],
       },
     ],
   });

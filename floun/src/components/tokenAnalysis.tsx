@@ -59,8 +59,8 @@ export const analyzeTokens = (tokens: unknown): AnalysisFinding[] => {
     return [{
       source: "Tokens",
       severity: "Info",
-      title: "No session tokens found",
-      details: "No cookie, localStorage, or sessionStorage values matched the session-token patterns.",
+      title: "No browser-visible session tokens found",
+      details: "No cookie, localStorage, or sessionStorage value that a page script can read matched the session-token patterns. Cookies marked HttpOnly are hidden from page scripts and were not checked.",
     }];
   }
 

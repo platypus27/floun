@@ -209,9 +209,10 @@ const App: React.FC = () => {
 
   const scanState = useMemo(() => {
     if (isLoading) return { label: 'Scanning', variant: 'info' as const };
+    if (resultsLoaded && scanWarnings.length > 0) return { label: 'Scan partial', variant: 'warning' as const };
     if (resultsLoaded) return { label: 'Scan complete', variant: 'success' as const };
     return { label: 'Ready', variant: 'neutral' as const };
-  }, [isLoading, resultsLoaded]);
+  }, [isLoading, resultsLoaded, scanWarnings]);
 
   const setAnalysisResults = (scanPayload: ScanPayload) => {
     setModuleResults(runAnalysisModules(scanPayload));
@@ -237,7 +238,7 @@ const App: React.FC = () => {
   const handleGenerateReport = async () => {
     try {
       const { createReport } = await import('./components/ai-handler');
-      await createReport(moduleResults, await loadReportDraftingSettings());
+      await createReport(moduleResults, await loadReportDraftingSettings(), scanWarnings);
     } catch (error) {
       setScanError(getErrorMessage(error));
     }

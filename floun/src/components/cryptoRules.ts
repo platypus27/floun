@@ -40,6 +40,13 @@ const REFERENCES = Object.freeze({
   fips204: "https://csrc.nist.gov/pubs/fips/204/final",
   fips205: "https://csrc.nist.gov/pubs/fips/205/final",
   nistPqcProject: "https://csrc.nist.gov/projects/post-quantum-cryptography",
+  rfc8446: "https://www.rfc-editor.org/rfc/rfc8446",
+  rfc5246: "https://www.rfc-editor.org/rfc/rfc5246",
+  rfc7465: "https://www.rfc-editor.org/rfc/rfc7465",
+  rfc8996: "https://www.rfc-editor.org/rfc/rfc8996",
+  ianaTlsParameters: "https://www.iana.org/assignments/tls-parameters/tls-parameters.xhtml",
+  nistSp800131a: "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final",
+  nistSp800208: "https://csrc.nist.gov/pubs/sp/800/208/final",
 });
 
 function metadata(
@@ -292,31 +299,103 @@ export const TLS_CIPHER_SUITE_RULES: NamedCryptoRule[] = [
   {
     id: "tls-ml-kem-family",
     category: "tls-cipher-suite",
-    name: "ML-KEM-family TLS signal",
-    aliases: [
-      "TLS_MLKEM768",
-      "TLS_ML_KEM_768",
-      "ECDHE_KYBER512_RSA_WITH_AES_256_GCM_SHA384",
-      "ECDHE_KYBER768_ECDSA_WITH_AES_256_GCM_SHA384",
-      "ECDHE_SABER_ECDSA_WITH_AES_256_GCM_SHA384",
-      "ECDHE_NTRU_HPS2048509_ECDSA_WITH_AES_256_GCM_SHA384",
-      "ECDHE_BIKE1_L1_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
-      "ECDHE_HQC_128_ECDSA_WITH_AES_256_GCM_SHA384",
-      "TLS_KYBER512",
-      "TLS_KYBER768",
-      "TLS_KYBER1024",
-    ],
+    name: "ML-KEM TLS suite name",
+    aliases: ["TLS_MLKEM768", "TLS_ML_KEM_768"],
     severity: "Safe",
     confidence: "Medium",
     recommendation: "Confirm browser and server support for current standardized post-quantum TLS options.",
     ...metadata(
       "standardized",
       [REFERENCES.fips203, ...pqcReferences],
-      "ML-KEM-family TLS names are positive crypto-readiness signals for post-quantum key establishment.",
-      "TLS naming is still ecosystem-dependent; verify negotiated groups, implementation status, fallback behavior, and client compatibility."
+      "ML-KEM (FIPS 203) is the standardized NIST key-encapsulation mechanism, so an ML-KEM suite name is a positive crypto-readiness signal.",
+      "No ML-KEM cipher suite is registered with IANA: TLS offers ML-KEM as a named group. Verify negotiated groups, implementation status, fallback behavior, and client compatibility."
+    ),
+  },
+  {
+    id: "tls-pre-standard-post-quantum-name",
+    category: "tls-cipher-suite",
+    name: "Pre-standard post-quantum TLS suite name",
+    aliases: [
+      "TLS_KYBER512",
+      "TLS_KYBER768",
+      "TLS_KYBER1024",
+      "ECDHE_KYBER512_RSA_WITH_AES_256_GCM_SHA384",
+      "ECDHE_KYBER768_ECDSA_WITH_AES_256_GCM_SHA384",
+      "ECDHE_SABER_ECDSA_WITH_AES_256_GCM_SHA384",
+      "ECDHE_NTRU_HPS2048509_ECDSA_WITH_AES_256_GCM_SHA384",
+      "ECDHE_BIKE1_L1_ECDSA_WITH_CHACHA20_POLY1305_SHA256",
+      "ECDHE_HQC_128_ECDSA_WITH_AES_256_GCM_SHA384",
+    ],
+    severity: "Review",
+    confidence: "Medium",
+    recommendation: "Move to the standardized ML-KEM hybrid groups for key exchange and confirm what the server really negotiates.",
+    ...metadata(
+      "legacy-candidate",
+      [REFERENCES.fips203, REFERENCES.nistPqcProject, REFERENCES.cisaMigration],
+      "These names come from experimental TLS work before standardization. Kyber changed into ML-KEM (FIPS 203) and is not identical to it; SABER, NTRU and BIKE were not selected by NIST, and HQC was selected in 2025 with its standard still pending.",
+      "A name match cannot show which algorithm or parameters a server really uses, and no such suite is registered with IANA. Verify the offered key exchange groups directly."
+    ),
+  },
+  {
+    id: "tls13-aead-suite",
+    category: "tls-cipher-suite",
+    name: "TLS 1.3 AEAD cipher suite",
+    aliases: [
+      "TLS_AES_128_GCM_SHA256",
+      "TLS_AES_256_GCM_SHA384",
+      "TLS_CHACHA20_POLY1305_SHA256",
+      "TLS_AES_128_CCM_SHA256",
+      "TLS_AES_128_CCM_8_SHA256",
+    ],
+    severity: "Info",
+    confidence: "High",
+    recommendation: "No action for the suite itself. Review the key exchange groups and the certificate, which are the quantum-vulnerable parts of a TLS 1.3 connection.",
+    ...metadata(
+      "classical",
+      [REFERENCES.rfc8446, REFERENCES.ianaTlsParameters, REFERENCES.cisaMigration],
+      "A TLS 1.3 suite (RFC 8446) names only an AEAD cipher and a hash and holds no public-key algorithm, so Shor's algorithm does not apply to it. Key exchange is negotiated separately as a named group, and authentication through the certificate.",
+      "The suite list says nothing about which named group or signature the connection uses, so it cannot show whether the connection is quantum-vulnerable."
     ),
   },
 ];
+
+const DEPRECATED_TLS_SUITE_TOKENS = new Set([
+  "NULL", "EXPORT", "EXPORT1024", "ANON", "RC4", "RC2", "DES", "DES40", "3DES", "IDEA", "MD5",
+]);
+
+const TLS_PUBLIC_KEY_SUITE = /^TLS_(?:ECDHE|DHE|ECDH|DH|RSA|SRP|PSK)_/i;
+
+const deprecatedTlsSuiteRule: NamedCryptoRule = {
+  id: "tls-deprecated-cipher-suite",
+  category: "tls-cipher-suite",
+  name: "Deprecated TLS cipher suite",
+  aliases: [],
+  severity: "Vulnerable",
+  confidence: "High",
+  recommendation: "Disable the suite on the server and keep only AEAD suites with forward secrecy.",
+  ...metadata(
+    "deprecated",
+    [REFERENCES.rfc7465, REFERENCES.rfc8996, REFERENCES.nistSp800131a, REFERENCES.ianaTlsParameters],
+    "The suite uses a cipher or mode that is broken or withdrawn: RC4 (RFC 7465), single DES and 3DES (NIST SP 800-131A), MD5, export-grade, anonymous or NULL encryption.",
+    "The server offering a suite does not mean a client negotiates it, and SSL Labs lists what the server accepts. Confirm against the live server before remediation."
+  ),
+};
+
+const classicalKeyExchangeSuiteRule: NamedCryptoRule = {
+  id: "tls-classical-key-exchange-suite",
+  category: "tls-cipher-suite",
+  name: "TLS 1.2 or earlier suite with a classical key exchange",
+  aliases: [],
+  severity: "Review",
+  confidence: "Medium",
+  recommendation: "Prefer TLS 1.3 with a hybrid ML-KEM key exchange group, and plan the certificate and signature migration.",
+  ...metadata(
+    "classical",
+    [REFERENCES.rfc5246, REFERENCES.ianaTlsParameters, REFERENCES.cisaMigration],
+    "The suite name shows a key exchange and authentication built on RSA, finite-field or elliptic-curve Diffie-Hellman, which Shor's algorithm breaks. Recorded traffic can be decrypted later by a future quantum computer. The AES and SHA-2 parts are not the concern.",
+    "This scanner identifies migration signals from suite names and SSL Labs answers. It does not list key exchange groups of the connection, so it cannot show whether a hybrid post-quantum group protects it."
+  ),
+};
 
 export const CERTIFICATE_SIGNATURE_RULES: NamedCryptoRule[] = [
   {
@@ -359,8 +438,8 @@ export const CERTIFICATE_SIGNATURE_RULES: NamedCryptoRule[] = [
     recommendation: "Review the algorithm status and ecosystem support before treating this as a standardized certificate-readiness signal.",
     ...metadata(
       "draft",
-      [REFERENCES.nistPqcProject, REFERENCES.cisaMigration],
-      "Some post-quantum signature names are selected, draft, experimental, or legacy signals rather than finalized deployment evidence.",
+      [REFERENCES.nistPqcProject, REFERENCES.nistSp800208, REFERENCES.cisaMigration],
+      "None of these names is a finalized NIST FIPS signature standard. FN-DSA (Falcon) is still a draft. XMSS is a stateful hash-based scheme approved in NIST SP 800-208 that needs strict state management. Rainbow and SIDH were broken by classical attacks, and SIDH is a key exchange, not a signature.",
       "This rule preserves inventory value but intentionally avoids calling the finding safe or vulnerable without manual review."
     ),
   },
@@ -393,7 +472,14 @@ export function findTlsCipherRule(cipherName: string): NamedCryptoRule | null {
 }
 
 export function classifyTlsCipher(cipherName: string): NamedCryptoRule {
-  return findTlsCipherRule(cipherName) || {
+  const named = findTlsCipherRule(cipherName);
+  if (named) return named;
+
+  const tokens = cipherName.toUpperCase().split("_");
+  if (tokens.some(token => DEPRECATED_TLS_SUITE_TOKENS.has(token))) return deprecatedTlsSuiteRule;
+  if (TLS_PUBLIC_KEY_SUITE.test(cipherName)) return classicalKeyExchangeSuiteRule;
+
+  return {
     id: "tls-classical-or-unclassified-cipher",
     category: "tls-cipher-suite",
     name: "Classical or unclassified TLS cipher suite",
@@ -403,9 +489,9 @@ export function classifyTlsCipher(cipherName: string): NamedCryptoRule {
     recommendation: "Review the cipher suite and prefer current TLS 1.3 plus standardized post-quantum migration options where available.",
     ...metadata(
       "unclassified",
-      [REFERENCES.cisaMigration],
+      [REFERENCES.cisaMigration, REFERENCES.ianaTlsParameters],
       "Classical or unrecognized TLS suites are migration inventory signals rather than automatic vulnerabilities.",
-      "TLS API responses may omit negotiated group details; validate live server behavior and client compatibility before prioritizing remediation."
+      "The suite name is not in Floun's rule catalogue. A suite list does not list key exchange groups, so it cannot show whether a hybrid post-quantum group such as X25519MLKEM768 is offered; validate live server behavior and client compatibility before prioritizing remediation."
     ),
   };
 }
