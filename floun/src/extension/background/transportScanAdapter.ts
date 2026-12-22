@@ -12,6 +12,9 @@ import type {
 const TRANSPORT_SCAN = Object.freeze({
   maxAttempts: 15,
   pollDelayMs: 5000,
+  // A network failure (no answer at all) is retried a small number of times with a growing pause.
+  networkRetryDelaysMs: [2000, 4000],
+  requestTimeoutMs: 20_000,
 });
 
 type FetchLike = typeof fetch;
@@ -20,6 +23,8 @@ interface TransportScanOptions {
   fetchImpl?: FetchLike;
   maxAttempts?: number;
   pollDelayMs?: number;
+  networkRetryDelaysMs?: number[];
+  requestTimeoutMs?: number;
   delayFn?: (ms: number) => Promise<void>;
 }
 
@@ -34,6 +39,20 @@ export interface TransportScanResult {
   tls: ScanAdapterResult<TlsScanData | null>;
   certificate: ScanAdapterResult<CertificateScanData | null>;
 }
+
+const TLS_UNREACHABLE_MESSAGE = "The TLS check could not be reached. Floun could not connect to SSL Labs, so TLS and certificate results are missing. Check your network connection and run the scan again.";
+
+// SSL Labs API v3: 429 is a client rate limit, 503 and 529 mean the service is down or overloaded and
+// the vendor asks clients to wait 15 to 30 minutes. None of them is retried from a popup.
+const rateLimitMessage = (status: number): string | null => {
+  if (status === 429) {
+    return "SSL Labs is limiting requests (HTTP 429), so the TLS check did not run. Try the scan again in a few minutes.";
+  }
+  if (status === 503 || status === 529) {
+    return `SSL Labs is down for maintenance or overloaded (HTTP ${status}), so the TLS check did not run. SSL Labs asks clients to wait 15 to 30 minutes; try the scan again then.`;
+  }
+  return null;
+};
 
 const delay = (ms: number): Promise<void> => (
   new Promise((resolve) => setTimeout(resolve, ms))
@@ -173,17 +192,48 @@ export async function fetchTransportScan(
     fetchImpl = fetch,
     maxAttempts = TRANSPORT_SCAN.maxAttempts,
     pollDelayMs = TRANSPORT_SCAN.pollDelayMs,
+    networkRetryDelaysMs = TRANSPORT_SCAN.networkRetryDelaysMs,
+    requestTimeoutMs = TRANSPORT_SCAN.requestTimeoutMs,
     delayFn = delay,
   }: TransportScanOptions = {}
 ): Promise<TransportScanResult> {
   const apiUrl = `https://api.ssllabs.com/api/v3/analyze?host=${encodeURIComponent(target.hostname)}&fromCache=on&maxAge=24&all=done`;
 
+  const request = async (): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
+
+    try {
+      return await fetchImpl(apiUrl, { signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  // Retries only when no answer came back at all. Any HTTP answer, including an error, is used as it is.
+  const requestWithRetry = async (): Promise<Response | null> => {
+    for (let retry = 0; ; retry += 1) {
+      try {
+        return await request();
+      } catch {
+        if (retry >= networkRetryDelaysMs.length) return null;
+        await delayFn(networkRetryDelaysMs[retry]);
+      }
+    }
+  };
+
   try {
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      const response = await fetchImpl(apiUrl);
+      const response = await requestWithRetry();
+
+      if (!response) {
+        return unavailableResult(TLS_UNREACHABLE_MESSAGE);
+      }
 
       if (!response.ok) {
-        return unavailableResult(`SSL Labs returned HTTP ${response.status}.`);
+        return unavailableResult(
+          rateLimitMessage(response.status) ?? `SSL Labs returned HTTP ${response.status}. Try the scan again later.`
+        );
       }
 
       const data = asObject(await response.json()) as SslLabsResponse;
