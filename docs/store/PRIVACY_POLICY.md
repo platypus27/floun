@@ -1,6 +1,6 @@
 # Floun Privacy Policy
 
-Effective date: July 20, 2026
+Effective date: December 22, 2026
 
 Floun is a lightweight Chrome extension for crypto-readiness and migration signal scanning. It runs on demand when the user clicks **Scan current site**.
 
@@ -12,7 +12,7 @@ Token findings are redacted before being displayed in reports. Floun does not in
 
 ## Network Requests
 
-Floun sends the scanned hostname to SSL Labs to retrieve TLS and leaf-certificate signature metadata. These requests are limited to the explicit host permission in the extension manifest.
+Floun sends the scanned hostname to SSL Labs to retrieve TLS and leaf-certificate signature metadata. This happens each time the user clicks **Scan current site** on an HTTP or HTTPS tab, and at no other time. Only the hostname is sent: no path, query string, cookies, page content or token values. SSL Labs is a public third-party service and may connect to the scanned site from its own servers to test it; its own privacy terms apply to what it keeps. These requests are limited to the explicit host permission in the extension manifest.
 
 If the user supplies their own DeepSeek API key and explicitly consents in AI drafting, Floun sends redacted report findings to DeepSeek V4 Flash at `https://api.deepseek.com` when the user generates a report. Raw token evidence is omitted from those requests.
 
@@ -21,6 +21,8 @@ The Chrome Web Store package contains no API key. Without both a user-owned key 
 ## Storage and Retention
 
 Floun keeps scan results in the extension popup flow while the user is using it. Generated PDF reports are saved only when the user chooses to create them. A user-owned DeepSeek API key and consent choice are stored in device-local extension storage. They persist across popup closes, browser restarts, and extension updates until the user removes them in AI drafting or the extension is uninstalled. The key is not stored in Chrome Sync.
+
+Floun also keeps one display setting in the popup's own local storage on this device: whether the popup can use its blurred glass look. It is the single word `on` or `off`, worked out locally from whether the browser reports hardware graphics acceleration. It contains no personal data, is not sent anywhere, and is removed when Floun is uninstalled.
 
 Floun does not sell user data, use it for advertising, or share raw token values with third parties.
 

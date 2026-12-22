@@ -70,7 +70,21 @@ const isTlsScanData = (value: unknown): boolean => (
     value.endpoints.every(endpoint => (
       isRecord(endpoint) &&
       isStringArray(endpoint.protocolVersions) &&
-      isStringArray(endpoint.cipherSuites)
+      Array.isArray(endpoint.cipherSuites) &&
+      endpoint.cipherSuites.every(suite => (
+        isRecord(suite) && typeof suite.name === "string" && isStringArray(suite.protocols)
+      )) &&
+      (
+        endpoint.namedGroups === undefined ||
+        (
+          Array.isArray(endpoint.namedGroups) &&
+          endpoint.namedGroups.every(group => (
+            isRecord(group) &&
+            typeof group.name === "string" &&
+            (group.type === undefined || typeof group.type === "string")
+          ))
+        )
+      )
     ))
   )
 );

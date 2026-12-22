@@ -32,15 +32,7 @@ const LITERAL_ONLY = [
 
 // Blur and shadow are surface looks that Teal owns (ADR-0015: glass, depth and radius tokens).
 // Floun may only set them to none or to a Teal token, so a new raw blur or shadow fails here.
-const ALLOWED_SURFACE_EFFECTS = new Map<string, { reason: string; values: string[] }>([
-  [
-    "../docs/store/assets/floun-store-screenshot-source.html",
-    {
-      reason: "Static store artwork that is rendered to a PNG; it is not Floun's running UI and cannot load Teal tokens.",
-      values: ["0 30px 70px rgb(26 35 38 / 0.18), 0 8px 22px rgb(26 35 38 / 0.12)"],
-    },
-  ],
-]);
+const ALLOWED_SURFACE_EFFECTS = new Map<string, { reason: string; values: string[] }>();
 
 const SCANNED_EXTENSIONS = [".css", ".ts", ".tsx", ".html", ".json", ".svg", ".mjs"];
 const SCANNED_ROOTS = ["src", "public", "scripts", "fixtures", "index.html", "../docs/brand", "../docs/store/assets"];

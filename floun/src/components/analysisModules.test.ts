@@ -14,7 +14,7 @@ const scanPayload: ScanPayload = {
     provider: "ssl-labs",
     endpoints: [{
       protocolVersions: ["1.3"],
-      cipherSuites: ["TLS_AES_128_GCM_SHA256"],
+      cipherSuites: [{ name: "TLS_AES_128_GCM_SHA256", protocols: ["TLS 1.3"] }],
     }],
   },
   certificates: {

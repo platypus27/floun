@@ -16,7 +16,7 @@ test("uses one transport assessment for both TLS and certificate results", async
     tls: {
       data: {
         provider: "ssl-labs",
-        endpoints: [{ protocolVersions: ["1.3"], cipherSuites: ["TLS_AES_128_GCM_SHA256"] }],
+        endpoints: [{ protocolVersions: ["1.3"], cipherSuites: [{ name: "TLS_AES_128_GCM_SHA256", protocols: ["TLS 1.3"] }] }],
       },
       meta: { status: "complete" },
     },
@@ -56,7 +56,7 @@ test("combines adapter data and warnings into a scan payload", async () => {
       tls: {
         data: {
           provider: "ssl-labs",
-          endpoints: [{ protocolVersions: ["1.3"], cipherSuites: ["TLS_KYBER768"] }],
+          endpoints: [{ protocolVersions: ["1.3"], cipherSuites: [{ name: "TLS_KYBER768", protocols: ["TLS 1.3"] }] }],
         },
         meta: { status: "complete" },
       },
@@ -71,7 +71,7 @@ test("combines adapter data and warnings into a scan payload", async () => {
     tokens: ["token"],
     TLS: {
       provider: "ssl-labs",
-      endpoints: [{ protocolVersions: ["1.3"], cipherSuites: ["TLS_KYBER768"] }],
+      endpoints: [{ protocolVersions: ["1.3"], cipherSuites: [{ name: "TLS_KYBER768", protocols: ["TLS 1.3"] }] }],
     },
     certificates: { provider: "ssl-labs", signatureAlgorithm: "sha256WithRSAEncryption" },
     scanMeta: {

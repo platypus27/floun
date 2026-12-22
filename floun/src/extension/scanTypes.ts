@@ -26,9 +26,23 @@ export interface PageScanData {
   tokens: string[];
 }
 
+export interface TlsCipherSuiteScanData {
+  name: string;
+  /** Protocols the suite was offered under, as SSL Labs reports them ("TLS 1.2"). Empty when not reported. */
+  protocols: string[];
+}
+
+export interface TlsNamedGroupScanData {
+  name: string;
+  /** SSL Labs' own classification, for example "EC" or "PQC". */
+  type?: string;
+}
+
 export interface TlsEndpointScanData {
   protocolVersions: string[];
-  cipherSuites: string[];
+  cipherSuites: TlsCipherSuiteScanData[];
+  /** Key exchange groups. Absent when SSL Labs did not report them. */
+  namedGroups?: TlsNamedGroupScanData[];
 }
 
 export interface TlsScanData {

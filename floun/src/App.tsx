@@ -96,6 +96,11 @@ const FindingDetail: React.FC<{ finding: AnalysisFinding }> = ({ finding }) => (
   </div>
 );
 
+// A long identifier such as TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 may wrap, but only after an underscore.
+const breakAfterUnderscores = (text: string): React.ReactNode[] => (
+  text.split(/(?<=_)/).flatMap((piece, index) => (index === 0 ? [piece] : [<wbr key={index} />, piece]))
+);
+
 const FindingRows: React.FC<{ findings: AnalysisFinding[] }> = ({ findings }) => (
   <Accordion
     className="finding-list"
@@ -104,7 +109,7 @@ const FindingRows: React.FC<{ findings: AnalysisFinding[] }> = ({ findings }) =>
       title: (
         <span className="finding-summary">
           <Badge variant={severityVariant(finding.severity)}>{finding.severity}</Badge>
-          <span className="finding-title">{finding.title}</span>
+          <span className="finding-title">{breakAfterUnderscores(finding.title)}</span>
           {(finding.confidence || finding.location) && (
             <span className="finding-meta">
               {[finding.confidence, finding.location].filter(Boolean).join(' · ')}
@@ -209,9 +214,10 @@ const App: React.FC = () => {
 
   const scanState = useMemo(() => {
     if (isLoading) return { label: 'Scanning', variant: 'info' as const };
+    if (resultsLoaded && scanWarnings.length > 0) return { label: 'Scan partial', variant: 'warning' as const };
     if (resultsLoaded) return { label: 'Scan complete', variant: 'success' as const };
     return { label: 'Ready', variant: 'neutral' as const };
-  }, [isLoading, resultsLoaded]);
+  }, [isLoading, resultsLoaded, scanWarnings]);
 
   const setAnalysisResults = (scanPayload: ScanPayload) => {
     setModuleResults(runAnalysisModules(scanPayload));
@@ -237,7 +243,7 @@ const App: React.FC = () => {
   const handleGenerateReport = async () => {
     try {
       const { createReport } = await import('./components/ai-handler');
-      await createReport(moduleResults, await loadReportDraftingSettings());
+      await createReport(moduleResults, await loadReportDraftingSettings(), scanWarnings);
     } catch (error) {
       setScanError(getErrorMessage(error));
     }

@@ -29,19 +29,21 @@ test("ships required metadata on every crypto rule", () => {
 });
 
 test("classifies ML-KEM-family TLS cipher suites and Kyber aliases", () => {
-  expect(classifyTlsCipher("X25519MLKEM768")).toMatchObject({
+  // X25519MLKEM768 is a named group, not a cipher suite: a suite list cannot prove it.
+  expect(classifyTlsCipher("X25519MLKEM768")).toMatchObject({ id: "tls-classical-or-unclassified-cipher", severity: "Review" });
+  expect(classifyTlsCipher("TLS_MLKEM768")).toMatchObject({
     id: "tls-ml-kem-family",
     severity: "Safe",
-    standardStatus: "standardized",
   });
+  // Kyber is the pre-standard name; it is not ML-KEM and is not standardized.
   expect(classifyTlsCipher("TLS_KYBER768")).toMatchObject({
-    id: "tls-ml-kem-family",
-    severity: "Safe",
+    id: "tls-pre-standard-post-quantum-name",
+    severity: "Review",
   });
 });
 
 test("classifies unlisted TLS cipher suites as review migration signals", () => {
-  expect(classifyTlsCipher("TLS_AES_128_GCM_SHA256")).toMatchObject({
+  expect(classifyTlsCipher("TLS_SOMETHING_NEW")).toMatchObject({
     id: "tls-classical-or-unclassified-cipher",
     severity: "Review",
   });

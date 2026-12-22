@@ -102,3 +102,38 @@ test("createReport falls back to local sections when DeepSeek drafting fails", a
   expect(JSON.stringify(reportContent)).toContain("browser-extension scan results");
   expect(JSON.stringify(reportContent)).not.toContain(rawToken);
 });
+
+test("createReport tells the reader which parts of a partial scan did not run, with local text", async () => {
+  vi.mocked(hasDeepseekApiKey).mockReturnValue(false);
+
+  await createReport(moduleResults, undefined, ["TLS scan unavailable: The TLS check could not be reached. Try the scan again."]);
+
+  const [, reportContent] = vi.mocked(generatePDFReport).mock.calls[0];
+
+  expect(reportContent.executiveSummary).toContain(
+    "This scan was partial and the results cover only the parts that ran. TLS scan unavailable: The TLS check could not be reached. Try the scan again."
+  );
+});
+
+test("createReport adds the same notice to text drafted by DeepSeek, which cannot be trusted to mention it", async () => {
+  const settings = { apiKey: "sk-user-owned-key", consented: true };
+  vi.mocked(hasDeepseekApiKey).mockReturnValue(true);
+  vi.mocked(generateChatMessage).mockResolvedValue("generated section");
+
+  await createReport(moduleResults, settings, ["Page scan partial: Page collector returned truncated page data."]);
+
+  const [, reportContent] = vi.mocked(generatePDFReport).mock.calls[0];
+
+  expect(reportContent.executiveSummary).toMatch(/^generated section This scan was partial/);
+  expect(vi.mocked(generateChatMessage).mock.calls.map(([prompt]) => prompt).join("\n")).toContain("The scan was partial");
+});
+
+test("createReport adds no notice to a complete scan", async () => {
+  vi.mocked(hasDeepseekApiKey).mockReturnValue(false);
+
+  await createReport(moduleResults, undefined, []);
+
+  const [, reportContent] = vi.mocked(generatePDFReport).mock.calls[0];
+
+  expect(reportContent.executiveSummary).not.toContain("partial");
+});

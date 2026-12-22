@@ -1,15 +1,13 @@
-import { PDFDocument, PDFPage, RGB, StandardFonts } from "pdf-lib";
+import { PDFDocument, PDFPage, StandardFonts } from "pdf-lib";
 import { saveAs } from "file-saver";
 import type { ReportContent } from "./reportDocument";
 import {
-  contentWidth,
+  layoutCover,
   layoutReport,
   marginBottom,
   marginX,
-  marginTop,
   pageSize,
   sectionDefinitions,
-  wrapLineToWidth,
   type PdfFontSet,
   type ReportLayout,
   type SectionPlan,
@@ -139,98 +137,51 @@ async function drawCoverPage(
   layout: ReportLayout,
   fonts: PdfFontSet
 ): Promise<void> {
-  let cursorY = page.getHeight() - marginTop;
-
   const rawLogoData = coverDetails.logoBase64 || await loadDefaultLogoBase64();
   const logoImage = await embedLogo(pdfDoc, rawLogoData);
+  const cover = layoutCover(
+    fonts,
+    coverDetails,
+    layout.sections.map(section => ({ heading: section.heading, pageNumber: section.startPageIndex + 2 })),
+    logoImage ? logoImage.height / logoImage.width : null
+  );
 
-  if (logoImage) {
-    const logoWidth = 120;
-    const logoDims = logoImage.scale(logoWidth / logoImage.width);
-    page.drawImage(logoImage, {
-      x: marginX,
-      y: cursorY - logoDims.height,
-      width: logoDims.width,
-      height: logoDims.height,
-    });
-    cursorY -= logoDims.height + 32;
-  } else {
-    cursorY -= 8;
+  if (logoImage && cover.logo) {
+    page.drawImage(logoImage, cover.logo);
   }
 
-  cursorY = drawCoverText(page, coverDetails.title, {
-    fonts,
-    cursorY,
-    size: 22,
-    font: "bold",
-    color: reportColors.primary,
-    gapAfter: 8,
-  });
-
-  cursorY = drawCoverText(page, coverDetails.subtitle, {
-    fonts,
-    cursorY,
-    size: 13,
-    font: "regular",
-    color: reportColors.body,
-    gapAfter: 20,
+  cover.texts.forEach(line => {
+    page.drawText(line.text, {
+      x: line.x,
+      y: line.y,
+      size: line.size,
+      font: fonts[line.font],
+      color: reportColors[line.color],
+    });
   });
 
   page.drawLine({
-    start: { x: marginX, y: cursorY },
-    end: { x: page.getWidth() - marginX, y: cursorY },
+    start: { x: marginX, y: cover.ruleY },
+    end: { x: page.getWidth() - marginX, y: cover.ruleY },
     thickness: 1,
     color: ruleColor,
   });
-  cursorY -= 22;
 
-  cursorY = drawCoverText(page, `Date: ${coverDetails.date}`, {
-    fonts,
-    cursorY,
-    size: 11,
-    font: "regular",
-    color: reportColors.body,
-    gapAfter: 6,
-  });
-
-  if (coverDetails.confidentialityNotice) {
-    cursorY = drawCoverText(page, coverDetails.confidentialityNotice, {
-      fonts,
-      cursorY,
-      size: 11,
-      font: "bold",
-      color: reportColors.body,
-      gapAfter: 28,
-    });
-  } else {
-    cursorY -= 28;
-  }
-
-  cursorY = drawCoverText(page, "Table of Contents", {
-    fonts,
-    cursorY,
-    size: 15,
-    font: "bold",
-    color: reportColors.primary,
-    gapAfter: 12,
-  });
-
-  layout.sections.forEach(section => {
-    const pageNumber = section.startPageIndex + 2;
-    const numberLabel = String(pageNumber);
-    const labelWidth = fonts.regular.widthOfTextAtSize(section.heading, 11);
+  cover.toc.forEach(entry => {
+    const numberLabel = String(entry.pageNumber);
+    const labelWidth = fonts.regular.widthOfTextAtSize(entry.heading, 11);
     const numberWidth = fonts.regular.widthOfTextAtSize(numberLabel, 11);
 
-    page.drawText(section.heading, {
+    page.drawText(entry.heading, {
       x: marginX,
-      y: cursorY,
+      y: entry.y,
       size: 11,
       font: fonts.regular,
       color: reportColors.body,
     });
     page.drawText(numberLabel, {
       x: page.getWidth() - marginX - numberWidth,
-      y: cursorY,
+      y: entry.y,
       size: 11,
       font: fonts.regular,
       color: reportColors.body,
@@ -243,46 +194,14 @@ async function drawCoverPage(
     while (dotsX < dotsEndX) {
       page.drawText(".", {
         x: dotsX,
-        y: cursorY,
+        y: entry.y,
         size: 11,
         font: fonts.regular,
         color: ruleColor,
       });
       dotsX += dotAdvance;
     }
-
-    cursorY -= 18;
   });
-}
-
-function drawCoverText(
-  page: PDFPage,
-  text: string,
-  options: {
-    fonts: PdfFontSet;
-    cursorY: number;
-    size: number;
-    font: keyof PdfFontSet;
-    color: RGB;
-    gapAfter: number;
-  }
-): number {
-  const lines = wrapLineToWidth(text, options.fonts[options.font], options.size, contentWidth);
-  const lineHeight = options.size * 1.4;
-  let cursorY = options.cursorY;
-
-  lines.forEach(line => {
-    page.drawText(line, {
-      x: marginX,
-      y: cursorY,
-      size: options.size,
-      font: options.fonts[options.font],
-      color: options.color,
-    });
-    cursorY -= lineHeight;
-  });
-
-  return cursorY - options.gapAfter;
 }
 
 function stampFooters(pdfDoc: PDFDocument, fonts: PdfFontSet): void {

@@ -133,7 +133,7 @@ test('a user can explicitly configure and consent to DeepSeek report drafting', 
     expect(createReport).toHaveBeenCalledWith(expect.any(Array), {
       apiKey: 'sk-user-owned-key',
       consented: true,
-    });
+    }, []);
   });
 });
 
@@ -192,7 +192,7 @@ test('renders expandable finding rows with structured explanation fields', async
       provider: 'ssl-labs',
       endpoints: [{
         protocolVersions: ['1.3'],
-        cipherSuites: ['TLS_AES_128_GCM_SHA256'],
+        cipherSuites: [{ name: "TLS_AES_128_GCM_SHA256", protocols: ["TLS 1.3"] }],
       }],
     },
     certificates: { provider: 'ssl-labs', signatureAlgorithm: 'sha256WithRSAEncryption' },
@@ -211,7 +211,7 @@ test('renders expandable finding rows with structured explanation fields', async
   const javascriptSection = await screen.findByRole('button', { name: /javascript/i });
   fireEvent.click(javascriptSection);
   const findingTitle = await screen.findByText('Found MD5 Hashing');
-  expect(screen.getByRole('button', { name: /^tls\s*1$/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^tls\s*2$/i })).toBeInTheDocument();
   expect(screen.queryByText('Header Results')).not.toBeInTheDocument();
 
   const findingSummary = findingTitle.closest('button');
@@ -311,4 +311,58 @@ describe('settings messages', () => {
     expect(alert).toHaveAttribute('data-kind', 'danger');
     expect(alert).toHaveAttribute('role', 'alert');
   });
+});
+
+test('a scan with warnings is not called complete', async () => {
+  vi.mocked(scanActiveTab).mockResolvedValue({
+    jsScripts: [],
+    tokens: [],
+    headers: {},
+    TLS: null,
+    certificates: null,
+    scanMeta: {
+      page: { status: 'complete' },
+      tls: { status: 'unavailable', message: 'The TLS check could not be reached.' },
+      certificates: { status: 'unavailable', message: 'The TLS check could not be reached.' },
+      warnings: ['TLS scan unavailable: The TLS check could not be reached.'],
+    },
+  });
+
+  render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /scan current site/i }));
+
+  await screen.findByText('Partial scan');
+  expect(screen.getByText('Scan partial')).toBeInTheDocument();
+  expect(screen.queryByText('Scan complete')).not.toBeInTheDocument();
+});
+
+test('a long cipher suite name can only break after an underscore in the finding list', async () => {
+  vi.mocked(scanActiveTab).mockResolvedValue({
+    jsScripts: [],
+    tokens: [],
+    headers: {},
+    TLS: {
+      provider: 'ssl-labs',
+      endpoints: [{
+        protocolVersions: ['1.2'],
+        cipherSuites: [{ name: 'TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256', protocols: ['TLS 1.2'] }],
+      }],
+    },
+    certificates: null,
+    scanMeta: {
+      page: { status: 'complete' },
+      tls: { status: 'complete' },
+      certificates: { status: 'complete' },
+      warnings: [],
+    },
+  });
+
+  const { container } = render(<App />);
+  fireEvent.click(screen.getByRole('button', { name: /scan current site/i }));
+  fireEvent.click(await screen.findByRole('button', { name: /^tls\s*2$/i }));
+
+  const title = await screen.findByText(/TLS 1.2 cipher needs migration review/);
+  expect(title.textContent).toBe('TLS 1.2 cipher needs migration review: TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256');
+  expect(title.innerHTML).toContain('TLS_<wbr>ECDHE_<wbr>ECDSA_<wbr>WITH_<wbr>CHACHA20_<wbr>POLY1305_<wbr>SHA256');
+  expect(container.querySelector('.finding-title')).toBe(title);
 });
